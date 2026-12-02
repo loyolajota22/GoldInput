@@ -1,4 +1,5 @@
 #pragma once
+#include "poll_backoff.h"
 static OrbisPthread kbm_thread;
 static int kbm_stop=0,kbm_done=0;
 // Notificacoes periodicas de diagnostico (ProCon 0.3 MOUSE packets=...). Troque para false para desligar.
@@ -68,48 +69,10 @@ static int fix_report(uint8_t *p,int got,int want,const HidLayout &l) {
     }
     return got;
 }
-// --- Thread propria que consulta os botoes do mouse (GET_REPORT) ---
-// Motivo: a leitura por interrupcao fica bloqueada com o mouse parado, entao a consulta nunca rodava.
-static volatile int poll_run=0;
-static OrbisPthread poll_thread;
-static BootDevice poll_dev={};
-static int poll_rep=9;
-static uint32_t poll_ok=0,poll_bad=0;static uint64_t poll_last_ok=0,poll_max_call=0;static int poll_cur_btn=-1;
-static void *mouse_button_poller(void*) {
-    unsigned fails=0,logged=0;int last_btn=-1;
-    while(__atomic_load_n(&poll_run,__ATOMIC_ACQUIRE)) {
-        uint8_t p[64]={};
-        uint64_t t0=sceKernelGetProcessTime();
-        int got=p_sceUsbdControlTransfer(poll_dev.device.handle,0xa1,1,
-            0x0100|(poll_dev.mouse_layout.ids?(int)poll_dev.mouse_layout.id:0),
-            poll_dev.device.iface,p,poll_rep,20);
-        uint64_t t1=sceKernelGetProcessTime();
-        if(t1-t0>__atomic_load_n(&poll_max_call,__ATOMIC_RELAXED))__atomic_store_n(&poll_max_call,t1-t0,__ATOMIC_RELAXED);
-        if(got>0){__atomic_add_fetch(&poll_ok,1,__ATOMIC_RELAXED);__atomic_store_n(&poll_last_ok,t1,__ATOMIC_RELAXED);}
-        else __atomic_add_fetch(&poll_bad,1,__ATOMIC_RELAXED);
-        if(got>0) {
-            got=fix_report(p,got,poll_rep,poll_dev.mouse_layout);
-            fails=0;
-            BootMouse input={};
-            bool ok=decode_mouse_compatible(poll_dev.mouse_layout,poll_dev.described,p,(size_t)got,input);
-            if(ok)__atomic_store_n(&poll_cur_btn,(int)input.buttons,__ATOMIC_RELAXED);
-            // So muda o botao quando a consulta mostra uma mudanca (nao apaga o botao vindo da interrupcao).
-            if(ok && (int)input.buttons!=last_btn) {
-                last_btn=(int)input.buttons;
-                mouse_enter();shared_motion.buttons=input.buttons;mouse_leave();
-                if(kDiag && logged<20){++logged;debug_packet(true,input.buttons,p,got,true);}
-            } else if(!ok && kDiag && logged<20){++logged;debug_packet(false,0,p,got,true);}
-        } else if(++fails==5 && kDiag) {
-            Text t={};t.add("ProCon MOUSE poll fails\nerr=");t.hex((uint32_t)got);diag(t.data);
-        }
-        sceKernelUsleep(8000);
-    }
-    return 0;
-}
-static void poll_stop() {
-    __atomic_store_n(&poll_run,0,__ATOMIC_RELEASE);
-    sceKernelUsleep(30000);
-}
+// CORRECAO (mouse): antes existia aqui uma thread propria (mouse_button_poller) que fazia GET_REPORT no MESMO
+// handle/interface que a thread boot_reader usava para a leitura por interrupcao e para o seu proprio GET_REPORT.
+// Transferencias simultaneas de duas threads no mesmo dispositivo falhavam (0x80240004) e o mouse nao funcionava.
+// Agora TODA a E/S USB do mouse acontece na thread boot_reader (uma so), e a consulta usa PollBackoff (poll_backoff.h).
 // --- Thread que consulta o estado do teclado (GET_REPORT) ---
 // O canal de controle nao depende dos pacotes de interrupcao, que podem ser perdidos ou lidos por outro (sistema/jogo).
 // So aplica o estado quando ele MUDA em relacao a consulta anterior; se o teclado responder sempre igual, nao atrapalha.
@@ -148,7 +111,7 @@ static void kb_poll_stop() {
 }
 // which: 0 = teclado, 1 = mouse (cada um para a sua propria thread de consulta)
 static void close_boot(BootDevice &b,unsigned which) {
-    if(which)poll_stop(); else kb_poll_stop();
+    if(!which)kb_poll_stop();
     if(b.device.handle) {
         if(b.switched)p_sceUsbdControlTransfer(b.device.handle,0x21,0x0b,b.protocol,b.device.iface,0,0,500);
         if(b.claimed)p_sceUsbdReleaseInterface(b.device.handle,b.device.iface);
@@ -163,7 +126,7 @@ static void kdrv_probe(BootDevice &b,unsigned which) {
     done|=1u<<which;
     int active=-999,det=-999;
     if(p_kdrv_active)active=p_kdrv_active(b.device.handle,b.device.iface);
-    if(kTryDetach && which==0 && p_kdrv_detach && active>0)det=p_kdrv_detach(b.device.handle,b.device.iface); // so no teclado: o mouse nunca e desanexado
+    if(kTryDetach && p_kdrv_detach && active>0)det=p_kdrv_detach(b.device.handle,b.device.iface); // teclado e mouse: desanexa o driver do sistema (antes so o teclado)
     if(kDiag) {
         Text t={};t.add("ProCon ");t.add(which?"MOUSE":"KBD");t.add(" kdrv\nfn=");
         t.number((p_kdrv_active?1u:0u)+(p_kdrv_detach?2u:0u));
@@ -216,16 +179,21 @@ static bool open_boot(BootDevice &b,Driver kind) {
     int r=p_sceUsbdClaimInterface(b.device.handle,b.device.iface);
     if(r){stats.stage=2;stats.error=r;error("Claim keyboard/mouse interface",r);close_boot(b,kind==BOOT_MOUSE?1u:0u);return false;}
     b.claimed=true;
-    r=p_sceUsbdControlTransfer(b.device.handle,0xa1,3,0,b.device.iface,&b.protocol,1,500);
+    // Mouse HID "nao-boot" (subclasse 0) nao aceita GET/SET_PROTOCOL: ja esta em report protocol.
+    if(b.device.nonboot){b.protocol=1;r=1;}
+    else r=p_sceUsbdControlTransfer(b.device.handle,0xa1,3,0,b.device.iface,&b.protocol,1,500);
     if(r!=1 || b.protocol>1){stats.stage=3;stats.error=r;error("Read HID protocol",r);close_boot(b,kind==BOOT_MOUSE?1u:0u);return false;}
     if(kind==BOOT_MOUSE) {
         uint8_t descriptor[1024]={};
         int length=p_sceUsbdControlTransfer(b.device.handle,0x81,6,0x2200,b.device.iface,descriptor,sizeof(descriptor),500);
         b.described=length>0 && length<=1024 && parse_hid(descriptor,(size_t)length,b.mouse_layout,true);
+        if(b.device.nonboot && !b.described){stats.stage=3;stats.error=-1005;error("Mouse report descriptor",-1005);close_boot(b,1u);return false;}
     }
-    r=p_sceUsbdControlTransfer(b.device.handle,0x21,0x0b,(kind==BOOT_MOUSE && b.described)?1:0,b.device.iface,0,0,500);
-    if(r){stats.stage=4;stats.error=r;error("Select HID boot protocol",r);close_boot(b,kind==BOOT_MOUSE?1u:0u);return false;}
-    b.switched=true;
+    if(!b.device.nonboot) {
+        r=p_sceUsbdControlTransfer(b.device.handle,0x21,0x0b,(kind==BOOT_MOUSE && b.described)?1:0,b.device.iface,0,0,500);
+        if(r){stats.stage=4;stats.error=r;error("Select HID boot protocol",r);close_boot(b,kind==BOOT_MOUSE?1u:0u);return false;}
+        b.switched=true;
+    }
     p_sceUsbdControlTransfer(b.device.handle,0x21,0x0a,4<<8,b.device.iface,0,0,100);
     stats.stage=5;stats.error=0;return true;
 }
@@ -245,7 +213,7 @@ static void *boot_reader(void *argument) {
     Driver kind=index?BOOT_MOUSE:BOOT_KEYBOARD;
     BootDevice device={};BootKeyboard keys={};MouseWindow motion={};
     BootStats &stats=boot_stats[index];Snapshot &output=index?mouse_input:keyboard_input;
-    uint64_t retry=0,last_valid=0,last_control=0,last_loop=0,max_gap=0,last_poll=0;unsigned poll_fail=0;
+    uint64_t retry=0,last_valid=0,last_control=0,last_loop=0,max_gap=0;PollBackoff backoff={};
     uint64_t next_status=sceKernelGetProcessTime()+(index?25000000:15000000);
     unsigned summaries=0,dbg=0,rep=0,kdbg=0,kpoll_fail=0;bool kb_poll_mode=kKbPollOnly;uint8_t last_buttons=0xff,last_raw[8]={};int want=0;
     while(!stop_input()) {
@@ -265,13 +233,10 @@ static void *boot_reader(void *argument) {
             if(opened && index) {
                 __atomic_store_n(&mouse_online,1,__ATOMIC_RELEASE);
                 // Tamanho exato do relatorio do mouse: pede so isso ao USB, para o PS4 nao esperar encher o buffer.
-                poll_fail=0;
+                backoff={};
                 rep=device.described?(device.mouse_layout.ids?1u:0u)+((unsigned)device.mouse_layout.bits+7u)/8u:0u;
                 want=(int)device.device.in_size;
                 if(rep>0 && (int)rep<want)want=(int)rep;
-                poll_dev=device;poll_rep=(int)(rep>0?rep:9);
-                __atomic_store_n(&poll_run,1,__ATOMIC_RELEASE);
-                scePthreadCreate(&poll_thread,0,mouse_button_poller,0,"procon-mouse-poll");
                 if(kDiag)debug_open((unsigned)device.device.in_size,rep,device.described,want);
             }
             retry=sceKernelGetProcessTime()+2000000;
@@ -316,11 +281,11 @@ static void *boot_reader(void *argument) {
                 }
                 // Mouse: pacotes que so mudam o botao podem nao chegar pela interrupcao com o mouse parado.
                 // Pergunta o estado atual do mouse (GET_REPORT) a cada ~8 ms enquanto estiver parado.
-                if(index && rep>0 && poll_fail<5 && now-last_poll>=8000) {
-                    last_poll=now;
+                if(index && rep>0 && backoff_due(backoff,now)) {
                     int got=p_sceUsbdControlTransfer(device.device.handle,0xa1,1,0x0100|(device.mouse_layout.ids?(int)device.mouse_layout.id:0),device.device.iface,packet,(int)rep,20);
-                    if(got>0){got=fix_report(packet,got,(int)rep,device.mouse_layout);n=got;result=0;polled=true;++stats.control;poll_fail=0;}
-                    else if(++poll_fail==5 && kDiag){Text t={};t.add("ProCon MOUSE GET_REPORT fails\nerr=");t.hex((uint32_t)got);diag(t.data);}
+                    now=sceKernelGetProcessTime();
+                    if(got>0){got=fix_report(packet,got,(int)rep,device.mouse_layout);n=got;result=0;polled=true;++stats.control;backoff_ok(backoff,now);}
+                    else {backoff_fail(backoff,now);if(backoff.fails==0 && kDiag){Text t={};t.add("ProCon MOUSE GET_REPORT fails\nerr=");t.hex((uint32_t)got);diag(t.data);}}
                 }
             }
             if(!result || (usb_timeout(result) && n>0)) {
@@ -378,20 +343,9 @@ static void *boot_reader(void *argument) {
 // Unico escritor do snapshot do mouse. Roda sempre (a cada ~2 ms), mesmo com a leitura USB parada esperando pacote,
 // entao o botao segurado continua valido e o analogico volta ao centro quando o mouse para.
 static void *mouse_ticker(void*) {
-    uint64_t next_hb=sceKernelGetProcessTime()+8000000,next_kb=sceKernelGetProcessTime()+10000000;unsigned hb=0,kbh=0;
+    uint64_t next_kb=sceKernelGetProcessTime()+10000000;unsigned kbh=0;
     while(!stop_input()) {
         uint64_t now=sceKernelGetProcessTime();
-        // Diagnostico: estado da thread de consulta (roda numa thread separada, entao aparece mesmo se a consulta travar).
-        if(kDiag && hb<4 && now>=next_hb && __atomic_load_n(&poll_run,__ATOMIC_ACQUIRE)) {
-            uint64_t lo=__atomic_load_n(&poll_last_ok,__ATOMIC_RELAXED);
-            int cb=__atomic_load_n(&poll_cur_btn,__ATOMIC_RELAXED);
-            Text t={};t.add("ProCon MOUSE poll\nok=");t.number(__atomic_load_n(&poll_ok,__ATOMIC_RELAXED));
-            t.add(" fail=");t.number(__atomic_load_n(&poll_bad,__ATOMIC_RELAXED));
-            t.add("\nage_ms=");t.number((uint32_t)(lo?(now-lo)/1000:99999));
-            t.add(" max_ms=");t.number((uint32_t)(__atomic_load_n(&poll_max_call,__ATOMIC_RELAXED)/1000));
-            t.add("\nbtn=");t.number((uint32_t)(cb<0?255:cb));
-            diag(t.data);++hb;next_hb=now+6000000;
-        }
         if(kDiag && kbh<3 && now>=next_kb && __atomic_load_n(&kb_poll_run,__ATOMIC_ACQUIRE)) {
             Text t={};t.add("ProCon KBD poll\nok=");t.number(__atomic_load_n(&kb_poll_ok,__ATOMIC_RELAXED));
             t.add(" fail=");t.number(__atomic_load_n(&kb_poll_bad,__ATOMIC_RELAXED));

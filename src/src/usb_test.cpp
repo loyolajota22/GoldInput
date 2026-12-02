@@ -146,6 +146,7 @@ struct Device {
     uint8_t in,out,seq,in_size;
     uint16_t vid,pid;
     Driver driver;
+    bool nonboot;
     HidLayout hid;
 };
 
@@ -156,7 +157,13 @@ struct BootStats {
 
 static BootStats boot_stats[2]={};
 
-static bool find_device(Device &d,Driver wanted=NONE,bool skip_mouse_combo=false) {
+// CORRECAO: a enumeracao USB (GetDeviceList/Open/leitura de descritor) era chamada ao mesmo tempo pelo loop de
+// controles e pelos leitores de teclado e mouse. Agora e serializada por esta trava.
+static int usb_enum_lock=0;
+static inline void usb_enum_enter() {while(__atomic_exchange_n(&usb_enum_lock,1,__ATOMIC_ACQUIRE))sceKernelUsleep(200);}
+static inline void usb_enum_leave() {__atomic_store_n(&usb_enum_lock,0,__ATOMIC_RELEASE);}
+
+static bool find_device_unlocked(Device &d,Driver wanted,bool skip_mouse_combo) {
     libusb_device **list=0;
     int count=p_sceUsbdGetDeviceList(&list);
 
@@ -178,7 +185,9 @@ static bool find_device(Device &d,Driver wanted=NONE,bool skip_mouse_combo=false
 
         // Teclado: pula dispositivos que tambem tem interface de MOUSE
         // (ex.: mouse gamer com interface extra de teclado para macros).
-        if(skip_mouse_combo && wanted==BOOT_KEYBOARD) {
+        // Teclado combinado com mouse e, no loop de controles, qualquer dispositivo com interface boot
+        // (teclado/mouse) sao deixados para os leitores de teclado e mouse; o loop de controles nao os abre.
+        if((skip_mouse_combo && wanted==BOOT_KEYBOARD) || wanted==NONE) {
             bool has_mouse=false;
 
             for(int j2=0;j2<cfg->bNumInterfaces && !has_mouse;++j2) {
@@ -189,7 +198,7 @@ static bool find_device(Device &d,Driver wanted=NONE,bool skip_mouse_combo=false
 
                     if(b2.bInterfaceClass==3 &&
                        b2.bInterfaceSubClass==1 &&
-                       b2.bInterfaceProtocol==2) {
+                       (b2.bInterfaceProtocol==2 || (wanted==NONE && b2.bInterfaceProtocol==1))) {
                         has_mouse=true;
                         break;
                     }
@@ -217,12 +226,21 @@ static bool find_device(Device &d,Driver wanted=NONE,bool skip_mouse_combo=false
                     a.bInterfaceNumber
                 );
 
+                bool nonboot=false;
+
                 if(wanted!=NONE) {
                     driver=NONE;
 
                     if(a.bInterfaceClass==3 && a.bInterfaceSubClass==1) {
                         if(a.bInterfaceProtocol==1) driver=BOOT_KEYBOARD;
                         if(a.bInterfaceProtocol==2) driver=BOOT_MOUSE;
+                    } else if(wanted==BOOT_MOUSE &&
+                              a.bInterfaceClass==3 &&
+                              a.bInterfaceSubClass==0 &&
+                              a.bInterfaceProtocol==0) {
+                        // Mouse que nao declara a interface boot: aceito se o descritor HID for de mouse (validado abaixo).
+                        driver=BOOT_MOUSE;
+                        nonboot=true;
                     }
 
                     if(driver!=wanted) continue;
@@ -268,6 +286,23 @@ static bool find_device(Device &d,Driver wanted=NONE,bool skip_mouse_combo=false
 
                 if(stats) ++stats->opened;
 
+                if(nonboot) {
+                    uint8_t mouse_desc[1024]={};
+                    HidLayout mouse_layout={};
+                    int mouse_len=p_sceUsbdControlTransfer(
+                        handle,0x81,6,0x2200,
+                        a.bInterfaceNumber,
+                        mouse_desc,sizeof(mouse_desc),500
+                    );
+
+                    if(mouse_len<=0 ||
+                       mouse_len>(int)sizeof(mouse_desc) ||
+                       !parse_hid(mouse_desc,(size_t)mouse_len,mouse_layout,true)) {
+                        p_sceUsbdClose(handle);
+                        continue;
+                    }
+                }
+
                 HidLayout layout={};
 
                 if(driver==GENERIC_HID) {
@@ -296,6 +331,7 @@ static bool find_device(Device &d,Driver wanted=NONE,bool skip_mouse_combo=false
                 d.vid=desc.idVendor;
                 d.pid=desc.idProduct;
                 d.driver=driver;
+                d.nonboot=nonboot;
                 d.hid=layout;
 
                 Text t={};
@@ -327,6 +363,13 @@ static bool find_device(Device &d,Driver wanted=NONE,bool skip_mouse_combo=false
 
     if(list) p_sceUsbdFreeDeviceList(list);
     return d.handle!=0;
+}
+
+static bool find_device(Device &d,Driver wanted=NONE,bool skip_mouse_combo=false) {
+    usb_enum_enter();
+    bool found=find_device_unlocked(d,wanted,skip_mouse_combo);
+    usb_enum_leave();
+    return found;
 }
 
 static int write_usb(void *opaque,uint8_t *p,int n) {
