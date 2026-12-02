@@ -1,1 +1,100 @@
-
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gold Input – Lista de compatibilidade</title>
+<style>
+:root{--bg:#F3F5F9;--surface:#fff;--ink:#141A2E;--muted:#5B647C;--line:#DDE2EC;--gold:#8A6400;--ok:#14733F;--no:#B3261E;--unknown:#B35400;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1322;--surface:#171C30;--ink:#E8EAF2;--muted:#9AA3BC;--line:#2A3150;--gold:#F5BE2D;--ok:#5BD08A;--no:#FF8A80;--unknown:#FFA14A;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:32px 16px 48px}
+h1{font-size:1.9rem;line-height:1.15;margin:0 0 8px;letter-spacing:-.01em}
+h1 span{color:var(--gold)}
+.sub{margin:0 0 20px;color:var(--muted);max-width:60ch}
+.bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+input{flex:1 1 220px;min-width:0;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit}
+input:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.meta{color:var(--muted);font-size:.875rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px 18px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:.875rem;font-weight:600;color:var(--muted);padding:14px 12px 10px 0;border-bottom:1px solid var(--line)}
+td{padding:14px 12px 14px 0;vertical-align:top;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+.name{font-weight:650}
+.badge{display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:.9375rem;white-space:nowrap}
+.badge::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+.ok{color:var(--ok)}.no{color:var(--no)}.unknown{color:var(--unknown)}
+.notes{color:var(--muted)}
+.empty{padding:28px 0;color:var(--muted);text-align:center}
+.sr{position:absolute;left:-9999px}
+@media (max-width:640px){
+ main{padding-top:24px}
+ thead{display:none}
+ table,tbody,tr,td{display:block}
+ tr{padding:14px 0;border-bottom:1px solid var(--line)}
+ tr:last-child{border-bottom:0}
+ td{padding:2px 0;border:0}
+ td.st{margin:6px 0 2px}
+}
+</style>
+</head>
+<body>
+<main>
+<h1><span>Gold Input</span> – compatibilidade de jogos</h1>
+<p class="sub">Plugin de mouse e teclado para PS4 desbloqueado. Procure o seu jogo pelo nome para ver se ele funciona.</p>
+<div class="bar">
+<label class="sr" for="q">Buscar jogo</label>
+<input id="q" type="search" placeholder="Buscar jogo" autocomplete="off">
+<span class="meta" id="meta"></span>
+</div>
+<div class="card">
+<table>
+<thead><tr><th>Jogo</th><th>Compatibilidade</th><th>Observações</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+<p class="empty" id="empty" hidden>Nenhum jogo encontrado. Tente outro nome.</p>
+</div>
+</main>
+<script>
+/* COMO ADICIONAR UM JOGO: copie uma linha da lista abaixo, troque os textos e salve.
+   status: "ok" (compatível, verde), "no" (incompatível, vermelho) ou "unknown" (não testado, laranja).
+   A lista é ordenada por nome automaticamente. */
+const updated = "02/12/2026";
+const games = [
+  { name: "Call of Duty: Black Ops 2", status: "ok", notes: "" },
+  { name: "Days Gone", status: "ok", notes: "" },
+  { name: "Grand Theft Auto V", status: "ok", notes: "" },
+  { name: "Red Dead Redemption 2", status: "ok", notes: "" },
+  { name: "Resident Evil 2 Remake", status: "ok", notes: "" },
+  { name: "Resident Evil 3 Remake", status: "ok", notes: "" },
+  { name: "Resident Evil 4 Remake", status: "ok", notes: "" },
+  { name: "Resident Evil Revelations 2", status: "ok", notes: "" },
+  { name: "The Forest", status: "ok", notes: "" },
+  { name: "The Witcher 3: Wild Hunt", status: "no", notes: "Não funcionou nos testes até o momento." }
+];
+const label = { ok: "Compatível", no: "Incompatível", unknown: "Não testado" };
+const rows = document.getElementById("rows"), empty = document.getElementById("empty"),
+      meta = document.getElementById("meta"), q = document.getElementById("q");
+const sorted = games.slice().sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+function render() {
+  const t = q.value.trim().toLowerCase();
+  const list = sorted.filter(g => !t || g.name.toLowerCase().includes(t));
+  rows.replaceChildren();
+  for (const g of list) {
+    const tr = document.createElement("tr"), a = el("td"), b = el("td", "st"), c = el("td", "notes", g.notes);
+    a.append(el("span", "name", g.name));
+    b.append(el("span", "badge " + g.status, label[g.status]));
+    tr.append(a, b, c); rows.append(tr);
+  }
+  empty.hidden = list.length > 0;
+  meta.textContent = list.length + (list.length === 1 ? " jogo" : " jogos") + " · atualizado em " + updated;
+}
+q.addEventListener("input", render);
+render();
+</script>
+</body>
+  </html>
+  
