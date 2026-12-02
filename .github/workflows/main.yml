@@ -44,4 +44,4 @@ jobs:
           name: GoldInput
           path: |
             src/build/*.pkg
-            src/build/procon_loader_02.prx
+            src/build/goldinput_loader.prx
