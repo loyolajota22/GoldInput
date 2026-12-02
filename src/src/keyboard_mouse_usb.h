@@ -12,6 +12,9 @@ static const bool kKbPollOnly=false;
 static const bool kKbThreadPoll=false;
 // Tenta desanexar o driver do sistema da interface do teclado/mouse antes de reivindica-la (se o PS4 oferecer essa funcao).
 static const bool kTryDetach=true;
+// Teclado que so fala Report Protocol (subclasse HID 0, sem interface boot): le o descritor e decodifica por ele,
+// igual ao mouse nao-boot. So e usado quando nenhum teclado boot e encontrado. false = desliga este caminho.
+static const bool kKbReportProtocol=true;
 static const int kMousePollMs=30;
 static const int kKeyboardPollMs=100;
 
@@ -58,7 +61,7 @@ static void debug_open(unsigned in_size,unsigned rep,bool described,int want) {
     t.add(" desc=");t.number(described?1u:0u);t.add(" want=");t.number((uint32_t)want);
     diag(t.data);
 }
-struct BootDevice {Device device;uint8_t protocol;bool claimed,switched,described;HidLayout mouse_layout;};
+struct BootDevice {Device device;uint8_t protocol;bool claimed,switched,described;HidLayout mouse_layout;bool kbd_described;KbdLayout kbd_layout;};
 // A consulta GET_REPORT deste mouse devolve so o corpo (8 bytes), sem o byte de ID (rep=9).
 // Acrescenta o ID de volta para o decodificador aceitar o pacote.
 static int fix_report(uint8_t *p,int got,int want,const HidLayout &l) {
@@ -174,6 +177,12 @@ static bool open_boot(BootDevice &b,Driver kind) {
     bool found=false;
     if(kind==BOOT_KEYBOARD)found=find_device(b.device,kind,true);
     if(!found)found=find_device(b.device,kind);
+    // Teclado Report Protocol (subclasse 0, sem interface boot): so tenta se NENHUM teclado boot foi achado,
+    // entao teclados que ja funcionam em Boot Protocol nunca sao afetados por este caminho.
+    if(!found && kind==BOOT_KEYBOARD && kKbReportProtocol) {
+        found=find_device(b.device,kind,true,true);
+        if(!found)found=find_device(b.device,kind,false,true);
+    }
     if(!found)return false;
     kdrv_probe(b,kind==BOOT_MOUSE?1u:0u);
     int r=p_sceUsbdClaimInterface(b.device.handle,b.device.iface);
@@ -188,6 +197,12 @@ static bool open_boot(BootDevice &b,Driver kind) {
         int length=p_sceUsbdControlTransfer(b.device.handle,0x81,6,0x2200,b.device.iface,descriptor,sizeof(descriptor),500);
         b.described=length>0 && length<=1024 && parse_hid(descriptor,(size_t)length,b.mouse_layout,true);
         if(b.device.nonboot && !b.described){stats.stage=3;stats.error=-1005;error("Mouse report descriptor",-1005);close_boot(b,1u);return false;}
+    }
+    if(kind==BOOT_KEYBOARD && b.device.nonboot) {
+        uint8_t descriptor[1024]={};
+        int length=p_sceUsbdControlTransfer(b.device.handle,0x81,6,0x2200,b.device.iface,descriptor,sizeof(descriptor),500);
+        b.kbd_described=length>0 && length<=1024 && parse_keyboard_hid(descriptor,(size_t)length,b.kbd_layout);
+        if(!b.kbd_described){stats.stage=3;stats.error=-1006;error("Keyboard report descriptor",-1006);close_boot(b,0u);return false;}
     }
     if(!b.device.nonboot) {
         r=p_sceUsbdControlTransfer(b.device.handle,0x21,0x0b,(kind==BOOT_MOUSE && b.described)?1:0,b.device.iface,0,0,500);
@@ -216,7 +231,7 @@ static void *boot_reader(void *argument) {
     uint64_t retry=0,last_valid=0,last_control=0,last_loop=0,max_gap=0;
     PollBackoff backoff={},kb_backoff={};
     int last_poll_btn=0;
-    BootKeyboard last_poll_keys={};
+    KbSync kb_sync={};
     uint64_t next_status=sceKernelGetProcessTime()+(index?25000000:15000000);
     unsigned summaries=0,dbg=0,rep=0,kdbg=0,kpoll_fail=0;bool kb_poll_mode=kKbPollOnly;uint8_t last_buttons=0xff,last_raw[8]={};int want=0;
     while(!stop_input()) {
@@ -225,11 +240,11 @@ static void *boot_reader(void *argument) {
             keys={};motion={};reset_output(index,output);
             bool opened=open_boot(device,kind);
             if(opened && !index) {
-                kb_dev=device;kb_poll_mode=kKbPollOnly;kpoll_fail=0;
+                kb_dev=device;kb_poll_mode=kKbPollOnly && !device.kbd_described;kpoll_fail=0;
                 kb_backoff={};
-                last_poll_keys={};
+                kb_sync={};
                 __atomic_store_n(&kb_online,1,__ATOMIC_RELEASE);
-                if(!kKbPollOnly && kKbThreadPoll) {
+                if(!kKbPollOnly && kKbThreadPoll && !device.kbd_described) {
                     __atomic_store_n(&kb_poll_run,1,__ATOMIC_RELEASE);
                     scePthreadCreate(&kb_poll_thread,0,keyboard_poller,0,"procon-kbd-poll");
                 }
@@ -279,43 +294,31 @@ static void *boot_reader(void *argument) {
             now=sceKernelGetProcessTime();
             if(usb_timeout(result) && n==0) {
                 ++stats.timeouts;
-                if(!index && now-last_valid>=150000 && backoff_due(kb_backoff,now)) {
-                    int got=p_sceUsbdControlTransfer(
-                        device.device.handle,0xa1,1,0x0100,
-                        device.device.iface,packet,8,20
-                    );
-
-                    now=sceKernelGetProcessTime();
-
-                    if(got==8) {
-                        BootKeyboard polled={};
-
-                        if(decode_keyboard(packet,8,polled)) {
-                            bool changed =
-                                polled.modifiers != last_poll_keys.modifiers;
-
-                            for(unsigned i=0;i<32;++i) {
-                                if(polled.keys[i] != last_poll_keys.keys[i])
-                                    changed=true;
-                            }
-
-                            if(changed) {
-                                last_poll_keys=polled;
-                                kb_enter();
-                                shared_keys=polled;
-                                kb_leave();
-                                keys=polled;
-                            }
-
-                            n=got;
-                            result=0;
+                // Teclado: o Interrupt IN e a fonte do estado (bordas apertou/soltou; o estado persiste ate o proximo
+                // pacote). GET_REPORT so VERIFICA enquanto ha tecla apertada e so corrige depois de provar que e confiavel
+                // (ver kb_sync_poll). Nunca passa pelo bloco comum de decodificacao abaixo (antes sobrescrevia o estado).
+                if(!index && !device.kbd_described && now-last_valid>=150000 && backoff_due(kb_backoff,now)) {
+                    BootKeyboard current={};
+                    kb_enter();current=shared_keys;kb_leave();
+                    if(!keyboard_empty(current)) {
+                        int got=p_sceUsbdControlTransfer(
+                            device.device.handle,0xa1,1,0x0100,
+                            device.device.iface,packet,8,20
+                        );
+                        now=sceKernelGetProcessTime();
+                        BootKeyboard fresh={};
+                        if(got==8 && decode_keyboard(packet,8,fresh)) {
                             ++stats.control;
                             backoff_ok(kb_backoff,now);
+                            bool differs=!keyboard_same(current,fresh);
+                            if(kb_sync_poll(kb_sync,current,fresh)) {
+                                kb_enter();shared_keys=fresh;kb_leave();
+                                keys=fresh;
+                            }
+                            if(kDiag && differs && kdbg<20){++kdbg;debug_kbd(kb_sync.trusted?"GET":"GETX",packet,8);}
                         } else {
                             backoff_fail(kb_backoff,now);
                         }
-                    } else {
-                        backoff_fail(kb_backoff,now);
                     }
                 }
                 // Mouse: pacotes que so mudam o botao podem nao chegar pela interrupcao com o mouse parado.
@@ -345,9 +348,12 @@ static void *boot_reader(void *argument) {
                             if(kDiag && dbg<40 && (!one || input.buttons!=last_buttons)) {++dbg;if(one)last_buttons=input.buttons;debug_packet(one,input.buttons,packet+off,(int)len,polled);}
                         }
                     } else {
-                        valid=decode_keyboard(packet,(size_t)n,keys);
+                        valid=device.kbd_described
+                            ?decode_keyboard_report(device.kbd_layout,packet,(size_t)n,keys)
+                            :decode_keyboard(packet,(size_t)n,keys);
                         if(valid){
                             kb_enter();shared_keys=keys;kb_leave();
+                            kb_sync_edge(kb_sync);
                             Mapped input=map_keyboard(keys);if(input.buttons || input.lx!=128 || input.ly!=128)++stats.actions;
                             if(kDiag && kdbg<20) {
                                 bool diff=false;for(int i=0;i<8 && i<n;++i)if(packet[i]!=last_raw[i])diff=true;

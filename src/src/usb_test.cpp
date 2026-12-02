@@ -163,7 +163,7 @@ static int usb_enum_lock=0;
 static inline void usb_enum_enter() {while(__atomic_exchange_n(&usb_enum_lock,1,__ATOMIC_ACQUIRE))sceKernelUsleep(200);}
 static inline void usb_enum_leave() {__atomic_store_n(&usb_enum_lock,0,__ATOMIC_RELEASE);}
 
-static bool find_device_unlocked(Device &d,Driver wanted,bool skip_mouse_combo) {
+static bool find_device_unlocked(Device &d,Driver wanted,bool skip_mouse_combo,bool allow_nonboot_keyboard) {
     libusb_device **list=0;
     int count=p_sceUsbdGetDeviceList(&list);
 
@@ -241,6 +241,15 @@ static bool find_device_unlocked(Device &d,Driver wanted,bool skip_mouse_combo) 
                         // Mouse que nao declara a interface boot: aceito se o descritor HID for de mouse (validado abaixo).
                         driver=BOOT_MOUSE;
                         nonboot=true;
+                    } else if(wanted==BOOT_KEYBOARD &&
+                              allow_nonboot_keyboard &&
+                              a.bInterfaceClass==3 &&
+                              a.bInterfaceSubClass==0 &&
+                              a.bInterfaceProtocol==0) {
+                        // Teclado que so fala Report Protocol (sem interface boot): aceito se o descritor HID for de teclado (validado abaixo).
+                        // So e pedido quando nenhum teclado boot foi encontrado (ver open_boot).
+                        driver=BOOT_KEYBOARD;
+                        nonboot=true;
                     }
 
                     if(driver!=wanted) continue;
@@ -286,7 +295,22 @@ static bool find_device_unlocked(Device &d,Driver wanted,bool skip_mouse_combo) 
 
                 if(stats) ++stats->opened;
 
-                if(nonboot) {
+                if(nonboot && driver==BOOT_KEYBOARD) {
+                    uint8_t kbd_desc[1024]={};
+                    KbdLayout kbd_layout={};
+                    int kbd_len=p_sceUsbdControlTransfer(
+                        handle,0x81,6,0x2200,
+                        a.bInterfaceNumber,
+                        kbd_desc,sizeof(kbd_desc),500
+                    );
+
+                    if(kbd_len<=0 ||
+                       kbd_len>(int)sizeof(kbd_desc) ||
+                       !parse_keyboard_hid(kbd_desc,(size_t)kbd_len,kbd_layout)) {
+                        p_sceUsbdClose(handle);
+                        continue;
+                    }
+                } else if(nonboot) {
                     uint8_t mouse_desc[1024]={};
                     HidLayout mouse_layout={};
                     int mouse_len=p_sceUsbdControlTransfer(
@@ -365,9 +389,9 @@ static bool find_device_unlocked(Device &d,Driver wanted,bool skip_mouse_combo) 
     return d.handle!=0;
 }
 
-static bool find_device(Device &d,Driver wanted=NONE,bool skip_mouse_combo=false) {
+static bool find_device(Device &d,Driver wanted=NONE,bool skip_mouse_combo=false,bool allow_nonboot_keyboard=false) {
     usb_enum_enter();
-    bool found=find_device_unlocked(d,wanted,skip_mouse_combo);
+    bool found=find_device_unlocked(d,wanted,skip_mouse_combo,allow_nonboot_keyboard);
     usb_enum_leave();
     return found;
 }
