@@ -17,6 +17,8 @@ run(llvm/'clang++.exe','-static','-O2','-Wall','-Wextra','-Werror',root/'tests/c
 run(build/'controllers_test.exe')
 run(llvm/'clang++.exe','-static','-O2','-Wall','-Wextra','-Werror',root/'tests/keyboard_mouse_test.cpp','-o',build/'keyboard_mouse_test.exe')
 run(build/'keyboard_mouse_test.exe')
+run(llvm/'clang++.exe','-static','-O2','-Wall','-Wextra','-Werror',root/'tests/poll_backoff_test.cpp','-o',build/'poll_backoff_test.exe')
+run(build/'poll_backoff_test.exe')
 objects=[]
 for name in ('src/usb_test.cpp','vendor/crtprx.c'):
     src=root/name;obj=build/(src.stem+'.o');objects.append(obj)
