@@ -1,4 +1,3 @@
-
 {
   "schemaVersion": 1,
   "databaseName": "Gold Input Compatibility Database",
@@ -553,6 +552,33 @@
       "status": "ok",
       "verification": "pending_test",
       "notes": ""
-    }
+    },
+{
+  "id": "mafia-definitive-edition",
+  "name": "Mafia: Definitive Edition",
+  "cusa": null,
+  "region": null,
+  "status": "ok",
+  "verification": "pending_test",
+  "notes": ""
+},
+{
+  "id": "mafia-2-definitive-edition",
+  "name": "Mafia II: Definitive Edition",
+  "cusa": null,
+  "region": null,
+  "status": "ok",
+  "verification": "pending_test",
+  "notes": ""
+},
+{
+  "id": "mafia-3-definitive-edition",
+  "name": "Mafia III: Definitive Edition",
+  "cusa": null,
+  "region": null,
+  "status": "ok",
+  "verification": "pending_test",
+  "notes": ""
+}
   ]
 }
