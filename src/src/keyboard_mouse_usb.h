@@ -12,7 +12,7 @@ static const bool kKbPollOnly=false;
 static const bool kKbThreadPoll=false;
 // Tenta desanexar o driver do sistema da interface do teclado/mouse antes de reivindica-la (se o PS4 oferecer essa funcao).
 static const bool kTryDetach=true;
-static const int kMousePollMs=4;
+static const int kMousePollMs=30;
 static const int kKeyboardPollMs=20;
 
 // --- Estado compartilhado do mouse ---
