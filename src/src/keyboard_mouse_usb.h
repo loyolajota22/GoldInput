@@ -13,7 +13,7 @@ static const bool kKbThreadPoll=false;
 // Tenta desanexar o driver do sistema da interface do teclado/mouse antes de reivindica-la (se o PS4 oferecer essa funcao).
 static const bool kTryDetach=true;
 static const int kMousePollMs=30;
-static const int kKeyboardPollMs=20;
+static const int kKeyboardPollMs=100;
 
 // --- Estado compartilhado do mouse ---
 // A leitura USB do mouse pode ficar bloqueada enquanto o mouse esta parado (ele so envia pacote quando muda algo).
@@ -274,7 +274,7 @@ static void *boot_reader(void *argument) {
             now=sceKernelGetProcessTime();
             if(usb_timeout(result) && n==0) {
                 ++stats.timeouts;
-                if(!index && now-last_valid>=500000 && now-last_control>=500000) {
+                if(!index && now-last_valid>=150000 && now-last_control>=150000) {
                     last_control=now;
                     int got=p_sceUsbdControlTransfer(device.device.handle,0xa1,1,0x0100,device.device.iface,packet,8,20);
                     if(got==8){n=got;result=0;++stats.control;}
