@@ -1,0 +1,558 @@
+
+{
+  "schemaVersion": 1,
+  "databaseName": "Gold Input Compatibility Database",
+  "platform": "PlayStation 4",
+  "lastUpdated": "02/12/2026",
+  "metadata": {
+    "totalGames": 60,
+    "statuses": {
+      "ok": "Compatível",
+      "no": "Incompatível",
+      "native": "Suporte nativo",
+      "unknown": "Não testado"
+    }
+  },
+  "games": [
+    {
+      "id": "call-of-duty-black-ops-2",
+      "name": "Call of Duty: Black Ops 2",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "tested",
+      "notes": ""
+    },
+    {
+      "id": "days-gone",
+      "name": "Days Gone",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "tested",
+      "notes": ""
+    },
+    {
+      "id": "grand-theft-auto-v",
+      "name": "Grand Theft Auto V",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "tested",
+      "notes": ""
+    },
+    {
+      "id": "red-dead-redemption-2",
+      "name": "Red Dead Redemption 2",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "tested",
+      "notes": ""
+    },
+    {
+      "id": "resident-evil-2-remake",
+      "name": "Resident Evil 2 Remake",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "tested",
+      "notes": ""
+    },
+    {
+      "id": "resident-evil-3-remake",
+      "name": "Resident Evil 3 Remake",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "tested",
+      "notes": ""
+    },
+    {
+      "id": "resident-evil-4-remake",
+      "name": "Resident Evil 4 Remake",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "tested",
+      "notes": ""
+    },
+    {
+      "id": "resident-evil-revelations-2",
+      "name": "Resident Evil Revelations 2",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "tested",
+      "notes": ""
+    },
+    {
+      "id": "the-forest",
+      "name": "The Forest",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "tested",
+      "notes": ""
+    },
+    {
+      "id": "the-witcher-3",
+      "name": "The Witcher 3: Wild Hunt",
+      "cusa": null,
+      "region": null,
+      "status": "no",
+      "verification": "tested",
+      "notes": "Não possui compatibilidade com o Gold Input."
+    },
+    {
+      "id": "marvels-spider-man",
+      "name": "Marvel's Spider-Man",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "marvels-spider-man-miles-morales",
+      "name": "Marvel's Spider-Man: Miles Morales",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "god-of-war-2018",
+      "name": "God of War (2018)",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "horizon-zero-dawn",
+      "name": "Horizon Zero Dawn",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "horizon-forbidden-west",
+      "name": "Horizon Forbidden West",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "ghost-of-tsushima",
+      "name": "Ghost of Tsushima",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "bloodborne",
+      "name": "Bloodborne",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "infamous-second-son",
+      "name": "inFAMOUS Second Son",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "the-last-of-us-remastered",
+      "name": "The Last of Us Remastered",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "the-last-of-us-part-2",
+      "name": "The Last of Us Part II",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "uncharted-4",
+      "name": "Uncharted 4: A Thief's End",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "detroit-become-human",
+      "name": "Detroit: Become Human",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "ratchet-and-clank",
+      "name": "Ratchet & Clank",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "cyberpunk-2077",
+      "name": "Cyberpunk 2077",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "assassins-creed-odyssey",
+      "name": "Assassin's Creed Odyssey",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "assassins-creed-valhalla",
+      "name": "Assassin's Creed Valhalla",
+      "cusa": null,
+      "region": null,
+      "status": "native",
+      "verification": "native_support",
+      "notes": ""
+    },
+    {
+      "id": "far-cry-5",
+      "name": "Far Cry 5",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "watch-dogs-2",
+      "name": "Watch Dogs 2",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "metal-gear-solid-v",
+      "name": "Metal Gear Solid V: The Phantom Pain",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "death-stranding",
+      "name": "Death Stranding",
+      "cusa": null,
+      "region": null,
+      "status": "native",
+      "verification": "native_support",
+      "notes": ""
+    },
+    {
+      "id": "elden-ring",
+      "name": "Elden Ring",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "gran-turismo-7",
+      "name": "Gran Turismo 7",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "need-for-speed-heat",
+      "name": "Need for Speed Heat",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "need-for-speed-payback",
+      "name": "Need for Speed Payback",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "tekken-7",
+      "name": "Tekken 7",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "mortal-kombat-11",
+      "name": "Mortal Kombat 11",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "dragon-ball-fighterz",
+      "name": "Dragon Ball FighterZ",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "dragon-ball-xenoverse-2",
+      "name": "Dragon Ball Xenoverse 2",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "naruto-storm-4",
+      "name": "Naruto Shippuden: Ultimate Ninja Storm 4",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "final-fantasy-vii-remake",
+      "name": "Final Fantasy VII Remake",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "final-fantasy-xv",
+      "name": "Final Fantasy XV",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "persona-5-royal",
+      "name": "Persona 5 Royal",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "monster-hunter-world",
+      "name": "Monster Hunter: World",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "dark-souls-3",
+      "name": "Dark Souls III",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "nioh",
+      "name": "Nioh",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "nier-automata",
+      "name": "NieR: Automata",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "crash-bandicoot-n-sane-trilogy",
+      "name": "Crash Bandicoot N. Sane Trilogy",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "littlebigplanet-3",
+      "name": "LittleBigPlanet 3",
+      "cusa": null,
+      "region": null,
+      "status": "native",
+      "verification": "native_support",
+      "notes": ""
+    },
+    {
+      "id": "resident-evil-7",
+      "name": "Resident Evil 7: Biohazard",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "resident-evil-village",
+      "name": "Resident Evil Village",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "call-of-duty-black-ops-3",
+      "name": "Call of Duty: Black Ops III",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "call-of-duty-modern-warfare-2019",
+      "name": "Call of Duty: Modern Warfare (2019)",
+      "cusa": null,
+      "region": null,
+      "status": "native",
+      "verification": "native_support",
+      "notes": ""
+    },
+    {
+      "id": "call-of-duty-wwii",
+      "name": "Call of Duty: WWII",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "call-of-duty-infinite-warfare",
+      "name": "Call of Duty: Infinite Warfare",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "battlefield-1",
+      "name": "Battlefield 1",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "battlefield-v",
+      "name": "Battlefield V",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "battlefield-4",
+      "name": "Battlefield 4",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "uncharted-the-nathan-drake-collection",
+      "name": "Uncharted: The Nathan Drake Collection",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "tomb-raider-definitive-edition",
+      "name": "Tomb Raider: Definitive Edition",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "resident-evil-5",
+      "name": "Resident Evil 5",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    }
+  ]
+}
