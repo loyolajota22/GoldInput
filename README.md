@@ -1,6 +1,6 @@
 # GoldInput
 
-Plugin universal para dispositivos de entrada USB pra PS4 com jailbreak utilizando GoldHEN. Para reportar erros chame @loyolajota no discord.
+Plugin universal para dispositivos de entrada USB pra PS4 com jailbreak utilizando GoldHEN. Para reportar erros chame @loyolajota ou @joaoxxr0 no discord.
 
 -----------------------------------------------------------------------------
 
