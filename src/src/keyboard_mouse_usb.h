@@ -3,7 +3,7 @@
 static OrbisPthread kbm_thread;
 static int kbm_stop=0,kbm_done=0;
 // Notificacoes periodicas de diagnostico (ProCon 0.3 MOUSE packets=...). Troque para false para desligar.
-static const bool kDiag=false;
+static const bool kDiag=true;
 // Teclado: true = le o teclado SO por GET_REPORT, na mesma thread que abriu o dispositivo (sem leitura por interrupcao).
 // Motivo: a consulta feita por OUTRA thread falha com 0x80240004 (testado no The Forest e no Black Ops 2).
 // Se o teclado parar de funcionar com true, volte para false (modo antigo, leitura por interrupcao).
