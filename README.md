@@ -12,8 +12,6 @@ Os comandos dos dispositivos conectados são combinados com os dados do controle
 
 ## Mouse & Keyboard Mapping
 
-Talvez seja necessário desconectar e reconectar o teclado e o mouse enquanto estiver dentro do jogo caso um dos dois não funcione.
-
 | Mouse / Teclado | PS4 Input |
 |------------------|-----------|
 | **WASD** | Analógico Esquerdo |
