@@ -22,10 +22,10 @@ shutil.copy2(root/'icon0.png',package/'sce_sys/icon0.png')
 shutil.copy2(build/'goldinput_loader.prx',package/'goldinput_loader.prx')
 tool=binpath/'PkgTool.Core.exe';sfo=package/'sce_sys/param.sfo'; content='IV0000-GINP00001_00-GOLDINPUT0000001'
 run(tool,'sfo_new',sfo)
-entries={'APP_TYPE':('Integer',4,'1'),'APP_VER':('Utf8',8,'00.02'),'ATTRIBUTE':('Integer',4,'0'),
+entries={'APP_TYPE':('Integer',4,'1'),'APP_VER':('Utf8',8,'00.03'),'ATTRIBUTE':('Integer',4,'0'),
     'CATEGORY':('Utf8',4,'gd'),'CONTENT_ID':('Utf8',48,content),'DOWNLOAD_DATA_SIZE':('Integer',4,'0'),
     'SYSTEM_VER':('Integer',4,'0'),'TITLE':('Utf8',128,'GoldInput Installer'),
-    'TITLE_ID':('Utf8',12,'GINP00001'),'VERSION':('Utf8',8,'00.02')}
+    'TITLE_ID':('Utf8',12,'GINP00001'),'VERSION':('Utf8',8,'00.03')}
 for key,(kind,size,value) in entries.items(): run(tool,'sfo_setentry',sfo,key,'--type',kind,'--maxsize',size,'--value',value)
 files=sorted(str(f.relative_to(package)).replace('\\','/') for f in package.rglob('*') if f.is_file() and f.suffix!='.gp4')
 run(binpath/'create-gp4.exe','-out','installer.gp4','--content-id='+content,'--files',' '.join(files),cwd=package)
