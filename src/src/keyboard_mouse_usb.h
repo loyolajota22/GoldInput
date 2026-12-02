@@ -213,7 +213,10 @@ static void *boot_reader(void *argument) {
     Driver kind=index?BOOT_MOUSE:BOOT_KEYBOARD;
     BootDevice device={};BootKeyboard keys={};MouseWindow motion={};
     BootStats &stats=boot_stats[index];Snapshot &output=index?mouse_input:keyboard_input;
-    uint64_t retry=0,last_valid=0,last_control=0,last_loop=0,max_gap=0;PollBackoff backoff={};int last_poll_btn=0;
+    uint64_t retry=0,last_valid=0,last_control=0,last_loop=0,max_gap=0;
+    PollBackoff backoff={},kb_backoff={};
+    int last_poll_btn=0;
+    BootKeyboard last_poll_keys={};
     uint64_t next_status=sceKernelGetProcessTime()+(index?25000000:15000000);
     unsigned summaries=0,dbg=0,rep=0,kdbg=0,kpoll_fail=0;bool kb_poll_mode=kKbPollOnly;uint8_t last_buttons=0xff,last_raw[8]={};int want=0;
     while(!stop_input()) {
@@ -223,6 +226,8 @@ static void *boot_reader(void *argument) {
             bool opened=open_boot(device,kind);
             if(opened && !index) {
                 kb_dev=device;kb_poll_mode=kKbPollOnly;kpoll_fail=0;
+                kb_backoff={};
+                last_poll_keys={};
                 __atomic_store_n(&kb_online,1,__ATOMIC_RELEASE);
                 if(!kKbPollOnly && kKbThreadPoll) {
                     __atomic_store_n(&kb_poll_run,1,__ATOMIC_RELEASE);
@@ -274,10 +279,44 @@ static void *boot_reader(void *argument) {
             now=sceKernelGetProcessTime();
             if(usb_timeout(result) && n==0) {
                 ++stats.timeouts;
-                if(!index && now-last_valid>=150000 && now-last_control>=150000) {
-                    last_control=now;
-                    int got=p_sceUsbdControlTransfer(device.device.handle,0xa1,1,0x0100,device.device.iface,packet,8,20);
-                    if(got==8){n=got;result=0;++stats.control;}
+                if(!index && now-last_valid>=150000 && backoff_due(kb_backoff,now)) {
+                    int got=p_sceUsbdControlTransfer(
+                        device.device.handle,0xa1,1,0x0100,
+                        device.device.iface,packet,8,20
+                    );
+
+                    now=sceKernelGetProcessTime();
+
+                    if(got==8) {
+                        BootKeyboard polled={};
+
+                        if(decode_keyboard(packet,8,polled)) {
+                            bool changed =
+                                polled.modifiers != last_poll_keys.modifiers;
+
+                            for(unsigned i=0;i<32;++i) {
+                                if(polled.keys[i] != last_poll_keys.keys[i])
+                                    changed=true;
+                            }
+
+                            if(changed) {
+                                last_poll_keys=polled;
+                                kb_enter();
+                                shared_keys=polled;
+                                kb_leave();
+                                keys=polled;
+                            }
+
+                            n=got;
+                            result=0;
+                            ++stats.control;
+                            backoff_ok(kb_backoff,now);
+                        } else {
+                            backoff_fail(kb_backoff,now);
+                        }
+                    } else {
+                        backoff_fail(kb_backoff,now);
+                    }
                 }
                 // Mouse: pacotes que so mudam o botao podem nao chegar pela interrupcao com o mouse parado.
                 // Pergunta o estado atual do mouse (GET_REPORT) a cada ~8 ms enquanto estiver parado.
@@ -318,7 +357,9 @@ static void *boot_reader(void *argument) {
                     }
                 }
                 if(valid){++stats.valid;last_valid=now;notify_status(true);}
-                else {++stats.invalid;if(!index){keys={};motion={};kb_enter();shared_keys={};kb_leave();}}
+                else {
+                    ++stats.invalid;
+                }
             } else if(!usb_timeout(result)) {
                 stats.stage=6;stats.error=result;
                 error(index?"Mouse read":"Keyboard read",result);
