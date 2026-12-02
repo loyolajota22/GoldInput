@@ -3,7 +3,7 @@
 static OrbisPthread kbm_thread;
 static int kbm_stop=0,kbm_done=0;
 // Notificacoes periodicas de diagnostico (ProCon 0.3 MOUSE packets=...). Troque para false para desligar.
-static const bool kDiag=true;
+static const bool kDiag=false;
 // Teclado: true = le o teclado SO por GET_REPORT, na mesma thread que abriu o dispositivo (sem leitura por interrupcao).
 // Motivo: a consulta feita por OUTRA thread falha com 0x80240004 (testado no The Forest e no Black Ops 2).
 // Se o teclado parar de funcionar com true, volte para false (modo antigo, leitura por interrupcao).
@@ -213,7 +213,7 @@ static void *boot_reader(void *argument) {
     Driver kind=index?BOOT_MOUSE:BOOT_KEYBOARD;
     BootDevice device={};BootKeyboard keys={};MouseWindow motion={};
     BootStats &stats=boot_stats[index];Snapshot &output=index?mouse_input:keyboard_input;
-    uint64_t retry=0,last_valid=0,last_control=0,last_loop=0,max_gap=0;PollBackoff backoff={};
+    uint64_t retry=0,last_valid=0,last_control=0,last_loop=0,max_gap=0;PollBackoff backoff={};int last_poll_btn=0;
     uint64_t next_status=sceKernelGetProcessTime()+(index?25000000:15000000);
     unsigned summaries=0,dbg=0,rep=0,kdbg=0,kpoll_fail=0;bool kb_poll_mode=kKbPollOnly;uint8_t last_buttons=0xff,last_raw[8]={};int want=0;
     while(!stop_input()) {
@@ -233,7 +233,7 @@ static void *boot_reader(void *argument) {
             if(opened && index) {
                 __atomic_store_n(&mouse_online,1,__ATOMIC_RELEASE);
                 // Tamanho exato do relatorio do mouse: pede so isso ao USB, para o PS4 nao esperar encher o buffer.
-                backoff={};
+                backoff={};last_poll_btn=0;
                 rep=device.described?(device.mouse_layout.ids?1u:0u)+((unsigned)device.mouse_layout.bits+7u)/8u:0u;
                 want=(int)device.device.in_size;
                 if(rep>0 && (int)rep<want)want=(int)rep;
@@ -298,7 +298,11 @@ static void *boot_reader(void *argument) {
                             BootMouse input={};
                             bool one=decode_mouse_compatible(device.mouse_layout,device.described,packet+off,len,input);
                             if(one && polled){input.x=0;input.y=0;}
-                            if(one){mouse_enter();add_mouse(shared_motion,input);mouse_leave();valid=true;if(input.buttons || input.x || input.y)++stats.actions;}
+                            if(one){mouse_enter();
+                                // GET_REPORT pode devolver botoes velhos/zerados e soltar um botao que continua apertado.
+                                // So aceita os botoes da consulta quando eles MUDAM em relacao a consulta anterior; senao mantem o da interrupcao.
+                                if(polled){if((int)input.buttons==last_poll_btn)input.buttons=shared_motion.buttons;else last_poll_btn=(int)input.buttons;}
+                                add_mouse(shared_motion,input);mouse_leave();valid=true;if(input.buttons || input.x || input.y)++stats.actions;}
                             if(kDiag && dbg<40 && (!one || input.buttons!=last_buttons)) {++dbg;if(one)last_buttons=input.buttons;debug_packet(one,input.buttons,packet+off,(int)len,polled);}
                         }
                     } else {
