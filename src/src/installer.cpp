@@ -108,14 +108,14 @@ static bool install(bool diagnostic) {
 }
 static int run_installer() {
     if(sceSysmoduleLoadModule(ORBIS_SYSMODULE_MESSAGE_DIALOG)<0 || sceCommonDialogInitialize()<0) return 1;
-    if(show("GoldInput 0.02\nEXPERIMENTAL USB INPUT SUPPORT\nfork feita por @loyolajota\n\nFeche os Jogos e Desative os pluins do GoldHEN antes de instalar.\nAperte OK e espere a confirmação da instalação.\n Depois feche este app e ative os plugins no GoldHEN.\n\n> Mantenha o DualShock conectado para o GoldInput funcionar")!=1) return 1;
+    if(show("GoldInput 0.03\nEXPERIMENTAL USB INPUT SUPPORT\nfork feita por @loyolajota & @joaoxxr0\n\nFeche os Jogos e Desative os plugins do GoldHEN antes de instalar.\nAperte OK e espere a confirmação da instalação.\n Depois feche este app e ative os plugins no GoldHEN.\n\n> Mantenha o DualShock conectado para o GoldInput funcionar")!=1) return 1;
     if(!install(false)) {
         char screen[600]; snprintf(screen,sizeof(screen),"Não foi possível desabilitar o GoldInput!\nDesative os plugins no GoldHEN\n\n%s",error); show(screen); return 1;
     }
     if(!remove_old_plugin()) {
         char screen[600]; snprintf(screen,sizeof(screen),"O Antigo plugin foi desabilitado, mas não foi removido completamente.\nNovo plugin não foi instalado.\n\n%s\nTire uma foto desta tela.",error); show(screen); return 1;
     }
-    if(install(true)) show("GoldInput 0.02\nPlugin instalado com sucesso.\n\n1. Feche este app usando o Botão PS.\n2. Ative os plugins no GoldHEN.\n3. Conecte dispositivos USB Suportados.\n4. Mantenha o DualShock conectado e Abra o Jogo.\n\nNovos Drivers são experimentais e não foram testados no PS4.\nEsse app vai continuar aberto até você fecha-lo.");
+    if(install(true)) show("GoldInput 0.03\nPlugin instalado com sucesso.\n\n1. Feche este app usando o Botão PS.\n2. Ative os plugins no GoldHEN.\n3. Conecte dispositivos USB Suportados.\n4. Mantenha o DualShock conectado e Abra o Jogo.\n\nNovos Drivers são experimentais e não foram testados no PS4.\nEsse app vai continuar aberto até você fecha-lo.");
     else { char screen[600]; snprintf(screen,sizeof(screen),"Plugin not installed\n%s",error); show(screen); }
     return 0;
 }
