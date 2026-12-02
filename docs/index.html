@@ -1,100 +1,786 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gold Input – Lista de compatibilidade</title>
+<meta name="theme-color" content="#111318">
+<title>GoldInput – Compatibilidade de jogos</title>
+
 <style>
-:root{--bg:#F3F5F9;--surface:#fff;--ink:#141A2E;--muted:#5B647C;--line:#DDE2EC;--gold:#8A6400;--ok:#14733F;--no:#B3261E;--unknown:#B35400;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#0F1322;--surface:#171C30;--ink:#E8EAF2;--muted:#9AA3BC;--line:#2A3150;--gold:#F5BE2D;--ok:#5BD08A;--no:#FF8A80;--unknown:#FFA14A;color-scheme:dark}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:860px;margin:0 auto;padding:32px 16px 48px}
-h1{font-size:1.9rem;line-height:1.15;margin:0 0 8px;letter-spacing:-.01em}
-h1 span{color:var(--gold)}
-.sub{margin:0 0 20px;color:var(--muted);max-width:60ch}
-.bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
-input{flex:1 1 220px;min-width:0;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit}
-input:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
-.meta{color:var(--muted);font-size:.875rem}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px 18px}
-table{width:100%;border-collapse:collapse}
-th{text-align:left;font-size:.875rem;font-weight:600;color:var(--muted);padding:14px 12px 10px 0;border-bottom:1px solid var(--line)}
-td{padding:14px 12px 14px 0;vertical-align:top;border-bottom:1px solid var(--line)}
-tr:last-child td{border-bottom:0}
-.name{font-weight:650}
-.badge{display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:.9375rem;white-space:nowrap}
-.badge::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
-.ok{color:var(--ok)}.no{color:var(--no)}.unknown{color:var(--unknown)}
-.notes{color:var(--muted)}
-.empty{padding:28px 0;color:var(--muted);text-align:center}
-.sr{position:absolute;left:-9999px}
-@media (max-width:640px){
- main{padding-top:24px}
- thead{display:none}
- table,tbody,tr,td{display:block}
- tr{padding:14px 0;border-bottom:1px solid var(--line)}
- tr:last-child{border-bottom:0}
- td{padding:2px 0;border:0}
- td.st{margin:6px 0 2px}
+:root {
+  color-scheme: dark;
+  --bg: #111318;
+  --panel: #191c23;
+  --panel2: #20242d;
+  --line: #303642;
+  --text: #f1f3f6;
+  --muted: #a0a8b5;
+  --gold: #e4b341;
+  --gold2: #f4d17a;
+
+  --ok: #55c98a;
+  --native: #cbd2dc;
+  --no: #ff7777;
+  --unknown: #d9ad58;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.wrap {
+  max-width: 1120px;
+  margin: auto;
+  padding: 0 22px;
+}
+
+.topbar {
+  border-bottom: 1px solid var(--line);
+  background: #15171d;
+}
+
+.topinner {
+  min-height: 66px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.brand {
+  font-weight: 800;
+  letter-spacing: .02em;
+  font-size: 1.15rem;
+}
+
+.brand span {
+  color: var(--gold);
+}
+
+.toplabel {
+  color: var(--muted);
+  font-size: .9rem;
+}
+
+.hero {
+  padding: 42px 0 28px;
+}
+
+.eyebrow {
+  color: var(--gold);
+  font-size: .78rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  margin: 0 0 9px;
+}
+
+h1 {
+  font-size: clamp(1.9rem, 5vw, 2.7rem);
+  line-height: 1.12;
+  letter-spacing: -.035em;
+  margin: 0 0 12px;
+}
+
+.intro {
+  color: var(--muted);
+  max-width: 680px;
+  margin: 0;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.tools {
+  padding: 18px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+}
+
+.searchbox {
+  position: relative;
+  flex: 1 1 330px;
+}
+
+.searchbox svg {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+input, select {
+  width: 100%;
+  background: #11141a;
+  color: var(--text);
+  border: 1px solid #3a414e;
+  border-radius: 8px;
+  padding: 11px 13px;
+  font: inherit;
+  outline: none;
+}
+
+input {
+  padding-left: 41px;
+}
+
+input:focus, select:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px #e4b34122;
+}
+
+select {
+  width: auto;
+  min-width: 185px;
+  cursor: pointer;
+}
+
+.summary {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding: 13px 18px;
+  color: var(--muted);
+  font-size: .88rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.summary strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 560px;
+}
+
+thead {
+  background: var(--panel2);
+}
+
+th {
+  text-align: left;
+  color: #b8c0cc;
+  text-transform: uppercase;
+  letter-spacing: .055em;
+  font-size: .73rem;
+  font-weight: 750;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+td {
+  padding: 15px 16px;
+  border-bottom: 1px solid #2b303a;
+  vertical-align: middle;
+}
+
+tbody tr:hover {
+  background: #ffffff08;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.game {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: .88rem;
+  white-space: nowrap;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.ok {
+  color: var(--ok);
+}
+
+.native {
+  color: var(--native);
+}
+
+.no {
+  color: var(--no);
+}
+
+.unknown {
+  color: var(--unknown);
+}
+
+.notes {
+  color: var(--muted);
+  font-size: .9rem;
+  min-width: 190px;
+}
+
+.empty {
+  padding: 35px 18px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.notice {
+  margin: 0;
+  padding: 12px 18px;
+  color: var(--unknown);
+  font-size: .85rem;
+  border-bottom: 1px solid var(--line);
+  background: #d9ad580c;
+}
+
+.notice[hidden] {
+  display: none;
+}
+
+.footer {
+  color: var(--muted);
+  font-size: .82rem;
+  padding: 17px 3px 35px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+@media(max-width: 650px) {
+  .wrap {
+    padding: 0 14px;
+  }
+
+  .hero {
+    padding: 32px 0 22px;
+  }
+
+  .topinner {
+    min-height: 58px;
+  }
+
+  .toplabel {
+    font-size: .8rem;
+  }
+
+  .tools {
+    padding: 13px;
+  }
+
+  .searchbox {
+    flex-basis: 100%;
+  }
+
+  select {
+    width: 100%;
+  }
+
+  .summary {
+    gap: 10px 16px;
+    padding: 12px 14px;
+  }
 }
 </style>
 </head>
+
 <body>
-<main>
-<h1><span>Gold Input</span> – compatibilidade de jogos</h1>
-<p class="sub">Plugin de mouse e teclado para PS4 desbloqueado. Procure o seu jogo pelo nome para ver se ele funciona.</p>
-<div class="bar">
-<label class="sr" for="q">Buscar jogo</label>
-<input id="q" type="search" placeholder="Buscar jogo" autocomplete="off">
-<span class="meta" id="meta"></span>
-</div>
-<div class="card">
-<table>
-<thead><tr><th>Jogo</th><th>Compatibilidade</th><th>Observações</th></tr></thead>
-<tbody id="rows"></tbody>
-</table>
-<p class="empty" id="empty" hidden>Nenhum jogo encontrado. Tente outro nome.</p>
-</div>
+
+<header class="topbar">
+  <div class="wrap topinner">
+    <div class="brand"><span>GOLD</span>INPUT</div>
+    <div class="toplabel">Projeto de compatibilidade · PS4</div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Banco de dados da comunidade</p>
+    <h1>Compatibilidade de jogos</h1>
+    <p class="intro">
+      Consulte os resultados de testes do GoldInput em jogos de PS4.
+      Pesquise pelo nome do jogo e confira o suporte a teclado e mouse.
+    </p>
+  </section>
+
+  <section class="panel" aria-label="Lista de compatibilidade">
+
+    <div class="tools">
+
+      <div class="searchbox">
+        <svg viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2"
+          aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-4-4"></path>
+        </svg>
+
+        <label for="q" style="position:absolute;left:-9999px">
+          Buscar jogo
+        </label>
+
+        <input
+          id="q"
+          type="search"
+          placeholder="Buscar jogo..."
+          autocomplete="off">
+      </div>
+
+      <label for="statusFilter"
+        style="position:absolute;left:-9999px">
+        Filtrar por compatibilidade
+      </label>
+
+      <select id="statusFilter">
+        <option value="all">Todos os status</option>
+        <option value="ok">Compatível</option>
+        <option value="native">Suporte nativo</option>
+        <option value="no">Incompatível</option>
+        <option value="unknown">Não testado</option>
+      </select>
+
+    </div>
+
+    <div class="summary" id="summary" aria-live="polite"></div>
+
+    <p class="notice" id="notice" hidden></p>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Jogo</th>
+            <th>Status</th>
+            <th>Observações</th>
+          </tr>
+        </thead>
+
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+
+    <p class="empty" id="empty" hidden>
+      Nenhum jogo encontrado. Tente outro nome ou filtro.
+    </p>
+
+  </section>
+
+  <footer class="footer">
+    <span>GoldInput · Lista comunitária de compatibilidade</span>
+    <span id="updated"></span>
+  </footer>
+
 </main>
+
 <script>
-/* COMO ADICIONAR UM JOGO: copie uma linha da lista abaixo, troque os textos e salve.
-   status: "ok" (compatível, verde), "no" (incompatível, vermelho) ou "unknown" (não testado, laranja).
-   A lista é ordenada por nome automaticamente. */
-const updated = "02/12/2026";
-const games = [
-  { name: "Call of Duty: Black Ops 2", status: "ok", notes: "" },
-  { name: "Days Gone", status: "ok", notes: "" },
-  { name: "Grand Theft Auto V", status: "ok", notes: "" },
-  { name: "Red Dead Redemption 2", status: "ok", notes: "" },
-  { name: "Resident Evil 2 Remake", status: "ok", notes: "" },
-  { name: "Resident Evil 3 Remake", status: "ok", notes: "" },
-  { name: "Resident Evil 4 Remake", status: "ok", notes: "" },
-  { name: "Resident Evil Revelations 2", status: "ok", notes: "" },
-  { name: "The Forest", status: "ok", notes: "" },
-  { name: "The Witcher 3: Wild Hunt", status: "no", notes: "Não funcionou nos testes até o momento." }
-];
-const label = { ok: "Compatível", no: "Incompatível", unknown: "Não testado" };
-const rows = document.getElementById("rows"), empty = document.getElementById("empty"),
-      meta = document.getElementById("meta"), q = document.getElementById("q");
-const sorted = games.slice().sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
-function render() {
-  const t = q.value.trim().toLowerCase();
-  const list = sorted.filter(g => !t || g.name.toLowerCase().includes(t));
-  rows.replaceChildren();
-  for (const g of list) {
-    const tr = document.createElement("tr"), a = el("td"), b = el("td", "st"), c = el("td", "notes", g.notes);
-    a.append(el("span", "name", g.name));
-    b.append(el("span", "badge " + g.status, label[g.status]));
-    tr.append(a, b, c); rows.append(tr);
+/*
+  ==========================================================
+  GOLDINPUT - LISTA DE COMPATIBILIDADE
+  ==========================================================
+
+  COMO ADICIONAR OU ALTERAR UM JOGO:
+
+  {
+    name: "Nome do jogo",
+    status: "ok",
+    notes: "Observação"
   }
-  empty.hidden = list.length > 0;
-  meta.textContent = list.length + (list.length === 1 ? " jogo" : " jogos") + " · atualizado em " + updated;
+
+  STATUS:
+
+  ok      = Compatível com GoldInput
+  native  = Suporte nativo do próprio jogo
+  no      = Incompatível
+  unknown = Não testado
+
+  IMPORTANTE:
+  Os jogos importados do catálogo externo começam como
+  "unknown", a menos que estejam cadastrados abaixo.
+*/
+
+// Data da última atualização manual dos resultados.
+const updated = "02/12/2026";
+
+// Catálogo público de títulos de PS4.
+const catalogURL =
+  "https://raw.githubusercontent.com/andshrew/PlayStation-Titles/main/PS4_Titles_by_Name.tsv";
+
+// Resultados cadastrados manualmente.
+// Estes resultados sempre têm prioridade sobre o catálogo.
+const testedGames = [
+
+  {
+    name: "Call of Duty: Black Ops 2",
+    status: "ok",
+    notes: ""
+  },
+
+  {
+    name: "Days Gone",
+    status: "ok",
+    notes: ""
+  },
+
+  {
+    name: "Grand Theft Auto V",
+    status: "ok",
+    notes: ""
+  },
+
+  {
+    name: "Red Dead Redemption 2",
+    status: "ok",
+    notes: ""
+  },
+
+  {
+    name: "Resident Evil 2 Remake",
+    status: "ok",
+    notes: ""
+  },
+
+  {
+    name: "Resident Evil 3 Remake",
+    status: "ok",
+    notes: ""
+  },
+
+  {
+    name: "Resident Evil 4 Remake",
+    status: "ok",
+    notes: ""
+  },
+
+  {
+    name: "Resident Evil Revelations 2",
+    status: "ok",
+    notes: ""
+  },
+
+  {
+    name: "The Forest",
+    status: "ok",
+    notes: ""
+  },
+
+  {
+    name: "The Witcher 3: Wild Hunt",
+    status: "no",
+    notes: "Não funcionou nos testes até o momento."
+  }
+
+];
+
+// Nomes e cores dos status.
+const labels = {
+  ok: "Compatível",
+  native: "Suporte nativo",
+  no: "Incompatível",
+  unknown: "Não testado"
+};
+
+// Elementos da página.
+const rows = document.getElementById("rows");
+const empty = document.getElementById("empty");
+const q = document.getElementById("q");
+const statusFilter = document.getElementById("statusFilter");
+const summary = document.getElementById("summary");
+const notice = document.getElementById("notice");
+
+// Banco de dados carregado.
+let games = [];
+
+// Normaliza nomes para facilitar a comparação.
+function normalizeName(name) {
+  return String(name || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("pt-BR")
+    .replace(/[™®©]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 }
+
+// Cria elementos HTML de maneira segura.
+function make(tag, cls, value) {
+  const node = document.createElement(tag);
+
+  if (cls) {
+    node.className = cls;
+  }
+
+  if (value !== undefined) {
+    node.textContent = value;
+  }
+
+  return node;
+}
+
+// Atualiza o banco com os resultados manuais.
+function applyTestedGames(catalog) {
+  const testedMap = new Map();
+
+  for (const game of testedGames) {
+    testedMap.set(normalizeName(game.name), game);
+  }
+
+  const merged = new Map();
+
+  for (const game of catalog) {
+    const key = normalizeName(game.name);
+
+    if (!key) continue;
+
+    // Evita títulos duplicados no catálogo.
+    if (!merged.has(key)) {
+      merged.set(key, {
+        name: game.name,
+        status: "unknown",
+        notes: ""
+      });
+    }
+  }
+
+  // Preserva os resultados cadastrados manualmente.
+  for (const game of testedGames) {
+    const key = normalizeName(game.name);
+
+    merged.set(key, {
+      name: game.name,
+      status: labels[game.status]
+        ? game.status
+        : "unknown",
+      notes: game.notes || ""
+    });
+  }
+
+  return Array.from(merged.values());
+}
+
+// Lê o catálogo TSV do GitHub.
+function parseCatalog(tsv) {
+  const lines = tsv.replace(/^\uFEFF/, "").split(/\r?\n/);
+
+  if (lines.length < 2) {
+    throw new Error("O catálogo está vazio.");
+  }
+
+  const headers = lines[0].split("\t").map(h =>
+    h.trim().toLowerCase()
+  );
+
+  // Procura a coluna que contém o nome do jogo.
+  let nameIndex = headers.findIndex(h =>
+    h === "name" ||
+    h === "title name" ||
+    h === "title"
+  );
+
+  if (nameIndex === -1) {
+    throw new Error("Não foi possível localizar a coluna de nomes.");
+  }
+
+  const catalog = [];
+
+  for (let i = 1; i < lines.length; i++) {
+    const columns = lines[i].split("\t");
+    const name = (columns[nameIndex] || "").trim();
+
+    if (!name) continue;
+
+    catalog.push({ name });
+  }
+
+  if (catalog.length === 0) {
+    throw new Error("Nenhum título foi encontrado.");
+  }
+
+  return catalog;
+}
+
+// Atualiza os contadores.
+function renderSummary(filteredCount) {
+  const counts = {
+    ok: 0,
+    native: 0,
+    no: 0,
+    unknown: 0
+  };
+
+  for (const game of games) {
+    const status = labels[game.status]
+      ? game.status
+      : "unknown";
+
+    counts[status]++;
+  }
+
+  summary.replaceChildren();
+
+  summary.append(
+    make("span", "", `${filteredCount} de ${games.length} jogos`)
+  );
+
+  const items = [
+    ["ok", counts.ok],
+    ["native", counts.native],
+    ["no", counts.no],
+    ["unknown", counts.unknown]
+  ];
+
+  for (const [status, count] of items) {
+    const item = make("span");
+    item.append(
+      make("strong", "", String(count)),
+      document.createTextNode(" " + labels[status])
+    );
+    summary.append(item);
+  }
+}
+
+// Desenha a tabela.
+function render() {
+  const term = normalizeName(q.value);
+  const selected = statusFilter.value;
+
+  const sorted = [...games].sort((a, b) =>
+    a.name.localeCompare(b.name, "pt-BR")
+  );
+
+  const filtered = sorted.filter(game => {
+    const matchesText =
+      !term || normalizeName(game.name).includes(term);
+
+    const matchesStatus =
+      selected === "all" || game.status === selected;
+
+    return matchesText && matchesStatus;
+  });
+
+  rows.replaceChildren();
+
+  for (const game of filtered) {
+    const tr = document.createElement("tr");
+
+    const name = make("td");
+    name.append(make("span", "game", game.name));
+
+    const statusCell = make("td");
+
+    const status = labels[game.status]
+      ? game.status
+      : "unknown";
+
+    const badge = make("span", "status " + status);
+
+    badge.append(make("span", "dot"));
+    badge.append(
+      document.createTextNode(labels[status])
+    );
+
+    statusCell.append(badge);
+
+    const notes = make(
+      "td",
+      "notes",
+      game.notes || "—"
+    );
+
+    tr.append(name, statusCell, notes);
+    rows.append(tr);
+  }
+
+  empty.hidden = filtered.length !== 0;
+
+  renderSummary(filtered.length);
+}
+
+// Carrega o catálogo externo.
+async function loadCatalog() {
+  notice.hidden = true;
+  notice.textContent = "";
+
+  try {
+    const response = await fetch(catalogURL, {
+      cache: "no-cache"
+    });
+
+    if (!response.ok) {
+      throw new Error("Falha ao acessar o catálogo.");
+    }
+
+    const tsv = await response.text();
+    const catalog = parseCatalog(tsv);
+
+    games = applyTestedGames(catalog);
+
+    notice.hidden = true;
+
+  } catch (error) {
+    console.error("Erro ao carregar catálogo:", error);
+
+    // Se o catálogo falhar, mantém os jogos manuais.
+    games = applyTestedGames(
+      testedGames.map(game => ({ name: game.name }))
+    );
+
+    notice.textContent =
+      "Não foi possível carregar o catálogo completo de PS4. " +
+      "Exibindo somente os jogos cadastrados manualmente.";
+
+    notice.hidden = false;
+  }
+
+  render();
+}
+
+// Eventos de pesquisa e filtro.
 q.addEventListener("input", render);
-render();
+statusFilter.addEventListener("change", render);
+
+// Data exibida no rodapé.
+document.getElementById("updated").textContent =
+  "Resultados atualizados em " + updated;
+
+// Inicialização.
+loadCatalog();
 </script>
+
 </body>
-  </html>
-  
+</html>
