@@ -64,32 +64,32 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
-      # 5. Baixar OpenOrbis Toolchain
-      - name: Install OpenOrbis Toolchain
+      # 5. Instalar OpenOrbis via PacBrew (o ps4-kit espera esta versão, que inclui cmake/ps4.cmake)
+      - name: Install OpenOrbis Toolchain (PacBrew)
         shell: bash
         run: |
-          mkdir -p tools
+          sudo apt-get install -y \
+            pacman-package-manager \
+            makepkg \
+            libarchive-tools \
+            autoconf \
+            libtool
 
-          curl -fL \
-            https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz \
-            -o tools/openorbis.tar.gz
+          printf '\n[pacbrew]\nSigLevel = Optional TrustAll\nServer = http://pacbrew.mydedibox.fr/packages/\n' \
+            | sudo tee -a /etc/pacman.conf
 
-          tar -xzf tools/openorbis.tar.gz -C tools
+          sudo pacman -Sy --noconfirm
+          sudo pacman -S --noconfirm ps4-openorbis
 
-          OPENORBIS="$(find "$GITHUB_WORKSPACE/tools" \
-            -type d -name PS4Toolchain -print -quit)"
-
-          if [ -z "$OPENORBIS" ]; then
-            echo "OpenOrbis Toolchain não encontrada."
-            exit 1
-          fi
+          OPENORBIS=/opt/pacbrew/ps4/openorbis
 
           echo "OPENORBIS=$OPENORBIS" >> "$GITHUB_ENV"
 
           echo "OpenOrbis instalado em: $OPENORBIS"
+          ls -la "$OPENORBIS"
 
+          test -f "$OPENORBIS/cmake/ps4.cmake"
           test -f "$OPENORBIS/include/stdio.h"
-          test -d "$OPENORBIS/bin/linux"
 
       # 6. Preparar ambiente ps4-kit
       - name: Setup PS4 Kit
