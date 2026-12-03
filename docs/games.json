@@ -4,7 +4,7 @@
   "platform": "PlayStation 4",
   "lastUpdated": "02/12/2026",
   "metadata": {
-    "totalGames": 60,
+    "totalGames": 63,
     "statuses": {
       "ok": "Compatível",
       "no": "Incompatível",
@@ -16,7 +16,9 @@
     {
       "id": "call-of-duty-black-ops-2",
       "name": "Call of Duty: Black Ops 2",
-      "cusa": null,
+      "cusa": {
+        "us": "CUSA57548"
+      },
       "region": null,
       "status": "ok",
       "verification": "tested",
@@ -25,7 +27,10 @@
     {
       "id": "days-gone",
       "name": "Days Gone",
-      "cusa": null,
+      "cusa": {
+        "us": "CUSA08966",
+        "eu": "CUSA09175"
+      },
       "region": null,
       "status": "ok",
       "verification": "tested",
@@ -34,7 +39,10 @@
     {
       "id": "grand-theft-auto-v",
       "name": "Grand Theft Auto V",
-      "cusa": null,
+      "cusa": {
+        "us": "CUSA00419",
+        "eu": "CUSA00411"
+      },
       "region": null,
       "status": "ok",
       "verification": "tested",
@@ -43,7 +51,10 @@
     {
       "id": "red-dead-redemption-2",
       "name": "Red Dead Redemption 2",
-      "cusa": null,
+      "cusa": {
+        "us": "CUSA03041",
+        "eu": "CUSA08519"
+      },
       "region": null,
       "status": "ok",
       "verification": "tested",
@@ -52,7 +63,9 @@
     {
       "id": "resident-evil-2-remake",
       "name": "Resident Evil 2 Remake",
-      "cusa": null,
+      "cusa": {
+        "us": "CUSA09193"
+      },
       "region": null,
       "status": "ok",
       "verification": "tested",
@@ -553,32 +566,32 @@
       "verification": "pending_test",
       "notes": ""
     },
-{
-  "id": "mafia-definitive-edition",
-  "name": "Mafia: Definitive Edition",
-  "cusa": null,
-  "region": null,
-  "status": "ok",
-  "verification": "pending_test",
-  "notes": ""
-},
-{
-  "id": "mafia-2-definitive-edition",
-  "name": "Mafia II: Definitive Edition",
-  "cusa": null,
-  "region": null,
-  "status": "ok",
-  "verification": "pending_test",
-  "notes": ""
-},
-{
-  "id": "mafia-3-definitive-edition",
-  "name": "Mafia III: Definitive Edition",
-  "cusa": null,
-  "region": null,
-  "status": "ok",
-  "verification": "pending_test",
-  "notes": ""
-}
+    {
+      "id": "mafia-definitive-edition",
+      "name": "Mafia: Definitive Edition",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "mafia-2-definitive-edition",
+      "name": "Mafia II: Definitive Edition",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    },
+    {
+      "id": "mafia-3-definitive-edition",
+      "name": "Mafia III: Definitive Edition",
+      "cusa": null,
+      "region": null,
+      "status": "ok",
+      "verification": "pending_test",
+      "notes": ""
+    }
   ]
 }
