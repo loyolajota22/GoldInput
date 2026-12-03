@@ -95,7 +95,11 @@ jobs:
       - name: Setup PS4 Kit
         shell: bash
         run: |
-          ln -s "$GITHUB_WORKSPACE" "$HOME/ps4-kit"
+          git clone --depth 1 \
+            https://github.com/iHaiDeeZ/ps4-kit.git \
+            "$HOME/ps4-kit"
+
+          echo "PS4_KIT=$HOME/ps4-kit" >> "$GITHUB_ENV"
 
           mkdir -p \
             "$HOME/ps4kit-build/src" \
@@ -115,7 +119,7 @@ jobs:
         run: |
           cd "$GITHUB_WORKSPACE"
 
-          bash toolchain/build-libcxx.sh
+          bash "$PS4_KIT/toolchain/build-libcxx.sh"
 
       # 8. Compilar runtime
       - name: Build PS4 runtime
@@ -123,7 +127,7 @@ jobs:
         run: |
           cd "$GITHUB_WORKSPACE"
 
-          bash toolchain/build-runtime.sh
+          bash "$PS4_KIT/toolchain/build-runtime.sh"
 
       # 9. Baixar e compilar PS4 Payload SDK
       - name: Build Payload SDK
