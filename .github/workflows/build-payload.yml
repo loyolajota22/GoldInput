@@ -1,0 +1,62 @@
+name: Build Gold Input Payload
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  payload:
+    name: Compile Gold Input Payload
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential binutils gcc make git
+
+      - name: Build Payload SDK
+        run: |
+          git clone --depth 1 \
+            https://github.com/Scene-Collective/ps4-payload-sdk.git \
+            "$RUNNER_TEMP/ps4-payload-sdk"
+
+          echo "PS4SDK=$RUNNER_TEMP/ps4-payload-sdk" >> "$GITHUB_ENV"
+
+          make -C "$RUNNER_TEMP/ps4-payload-sdk/libPS4" -j"$(nproc)"
+
+      - name: Build Gold Input Payload
+        run: |
+          make -C payload clean
+          make -C payload -j"$(nproc)"
+
+          if [ ! -s payload/goldinput.bin ]; then
+            echo "Erro: goldinput.bin não foi gerado."
+            exit 1
+          fi
+
+          ls -la payload/goldinput.bin
+          echo "Payload compilado com sucesso."
+
+      - name: Upload payload
+        uses: actions/upload-artifact@v4
+        with:
+          name: GoldInput-Payload
+          path: |
+            payload/goldinput.bin
+            payload/goldinput.map
+          if-no-files-found: error
+          retention-days: 30
