@@ -1,1 +1,673 @@
+<meta charset="utf-8">
+<title>Gold Input Stick Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: a bench instrument. The game camera is the big screen; the emulated stick, readouts and the
+   timeline sit beside it; the converter and game controls run underneath like a patch panel. One dark
+   look on purpose, the Gold Input app's. */
+:root {
+  --bg: #0b0f14;
+  --panel: #131a22;
+  --panel-2: #18212b;
+  --line: #243040;
+  --fg: #e6edf3;
+  --muted: #93a3b3;
+  --dim: #6c7b8b;
+  --accent: #5cc8f5;   /* the stick and the game camera */
+  --mouse: #f2b84b;    /* the real mouse: where it would aim */
+  --good: #39c9a6;
+  --bad: #f0656a;
+  --sky-top: #0f1d2b;
+  --sky-low: #1a2e40;
+  --ground: #0e141b;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { background: var(--bg); color: var(--fg); }
+body {
+  font: 14px/1.5 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 32px;
+}
+.wrap { max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+header h1 { font: 700 30px/1.1 var(--font-display); letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+header p { margin: 4px 0 0; color: var(--muted); max-width: 70ch; }
+.capture { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+button {
+  font: 600 14px var(--font-body); color: var(--fg); background: var(--panel-2);
+  border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; cursor: pointer;
+}
+button.primary { background: var(--accent); color: #062030; border-color: transparent; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.status { font: 500 13px var(--font-mono); color: var(--muted); }
+.status b { color: var(--mouse); font-weight: 600; }
+.bench { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 900px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.panel h2 { font: 600 12px var(--font-body); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0; display: flex; justify-content: space-between; gap: 8px; }
+.panel h2 span { text-transform: none; letter-spacing: 0; color: var(--dim); font-weight: 500; }
+canvas { display: block; width: 100%; border-radius: 10px; background: var(--bg); }
+#view { aspect-ratio: 16 / 9; max-width: 100%; cursor: crosshair; }
+#stick { aspect-ratio: 1; max-width: 100%; }
+#timeline { height: 170px; }
+.side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.readouts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.readout { background: var(--panel-2); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.readout .k { font-size: 11px; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+.readout .v { font: 600 18px var(--font-mono); font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1000px) { .controls { grid-template-columns: minmax(0, 1fr); } }
+.field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; }
+.field label { font-weight: 500; }
+.field output { font: 600 13px var(--font-mono); color: var(--accent); font-variant-numeric: tabular-nums; }
+.field small { grid-column: 1 / -1; color: var(--dim); font-size: 12px; }
+.field input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); }
+.check { display: flex; gap: 8px; align-items: flex-start; }
+.check input { margin-top: 3px; accent-color: var(--accent); }
+.check small { display: block; color: var(--dim); font-size: 12px; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button { padding: 8px 12px; }
+.seg button[aria-pressed=true] { background: var(--accent); color: #062030; border-color: transparent; }
+select { font: 500 14px var(--font-body); color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px; width: 100%; }
+.note { color: var(--muted); font-size: 13px; max-width: 70ch; }
+.note b { color: var(--fg); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
 
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Gold Input Stick Lab</h1>
+      <p>Your mouse drives an emulated DualShock 4 right stick through the converter's own code, and a simulated game turns its camera from that stick. The amber ring is where a real mouse would aim.</p>
+    </div>
+    <div class="capture">
+      <button id="cap" class="primary" type="button">Capture mouse</button>
+      <button id="reset" type="button">Reset view</button>
+      <span class="status" id="status">Demo motion. <b>Capture mouse</b> to use yours, Esc releases it.</span>
+    </div>
+  </header>
+
+  <div class="bench">
+    <section class="panel" aria-label="Game camera">
+      <h2>Game camera <span id="viewInfo">90° view</span></h2>
+      <canvas id="view" aria-label="A simulated game view turned by the emulated right stick"></canvas>
+      <div class="legend">
+        <span><i style="background:var(--accent)"></i>Where the game looks (stick)</span>
+        <span><i style="background:var(--mouse)"></i>Where a real mouse would aim</span>
+      </div>
+    </section>
+    <div class="side">
+      <section class="panel" aria-label="Emulated right stick">
+        <h2>Right stick <span id="stickInfo">bytes 128, 128</span></h2>
+        <canvas id="stick" aria-label="The emulated right stick and the game's dead zone"></canvas>
+        <div class="legend">
+          <span><i style="background:var(--accent)"></i>Stick sent</span>
+          <span><i style="background:#2a3747"></i>Game ignores</span>
+          <span id="handLegend" hidden><i style="background:var(--mouse)"></i>Hand tilt</span>
+        </div>
+      </section>
+      <section class="panel" aria-label="Readouts">
+        <div class="readouts">
+          <div class="readout"><span class="k">Aim gap</span><span class="v" id="rGap">0.0°</span></div>
+          <div class="readout"><span class="k">Average</span><span class="v" id="rAvg">0.0°</span></div>
+          <div class="readout"><span class="k">Lag</span><span class="v" id="rLag">0 ms</span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <section class="panel" aria-label="Timeline">
+    <h2>Last 4 seconds <span>turn speed, °/s · stick X and Y</span></h2>
+    <canvas id="timeline" aria-label="Mouse speed, camera speed and stick position over the last 4 seconds"></canvas>
+    <div class="legend">
+      <span><i style="background:var(--mouse)"></i>Mouse speed</span>
+      <span><i style="background:var(--accent)"></i>Camera speed</span>
+      <span><i style="background:var(--good)"></i>Stick X</span>
+      <span><i style="background:#b48cf0"></i>Stick Y</span>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Settings">
+    <h2>Mouse to stick</h2>
+    <div class="seg" role="group" aria-label="Mode">
+      <button type="button" id="modeAim" aria-pressed="true">Mouse aim (converter v00.09)</button>
+      <button type="button" id="modeHand" aria-pressed="false">Hand: the mouse tilts the stick</button>
+    </div>
+    <div class="controls">
+      <div class="panel" style="background:var(--panel-2)">
+        <h2>Converter</h2>
+        <div class="field"><label for="cm">Sensitivity</label><output id="cmOut"></output><input id="cm" type="range" min="2" max="80" step="1" value="30"><small>cm of mouse per full turn (mouse aim)</small></div>
+        <div class="field"><label for="dpi">Mouse DPI</label><output id="dpiOut"></output><input id="dpi" type="range" min="400" max="6400" step="100" value="1600"><small>your mouse's real DPI</small></div>
+        <div class="field"><label for="smooth">Smoothing</label><output id="smoothOut"></output><input id="smooth" type="range" min="4" max="100" step="1" value="8"><small>ms (at least one frame)</small></div>
+        <div class="field"><label for="cfps">Stick frame rate</label><output id="cfpsOut"></output><input id="cfps" type="range" min="30" max="120" step="30" value="60"><small>game_fps: the stick changes once a frame</small></div>
+        <label class="check"><input id="square" type="checkbox"><span>Dead zone per axis<small>square_deadzone: each axis compensated on its own</small></span></label>
+        <label class="check"><input id="calibrated" type="checkbox" checked><span>Turn test done<small>the converter knows this game's dead zone (size and shape) and speeds</small></span></label>
+      </div>
+      <div class="panel" style="background:var(--panel-2)">
+        <h2>Hand mode</h2>
+        <div class="field"><label for="tilt">Full tilt</label><output id="tiltOut"></output><input id="tilt" type="range" min="40" max="2000" step="10" value="300"><small>mouse counts that push the stick all the way</small></div>
+        <div class="field"><label for="spring">Return to centre</label><output id="springOut"></output><input id="spring" type="range" min="20" max="1000" step="10" value="120"><small>ms for the stick to drift back when the mouse stops</small></div>
+        <div class="field"><label for="curve">Response</label><output id="curveOut"></output><input id="curve" type="range" min="0.5" max="2.5" step="0.1" value="1"><small>1 = straight; above 1 = finer near the centre</small></div>
+      </div>
+      <div class="panel" style="background:var(--panel-2)">
+        <h2>Simulated game</h2>
+        <div class="field" style="grid-template-columns:1fr"><label for="preset">Game type</label>
+          <select id="preset">
+            <option value="ps4">PS4 game: round dead zone, smooth curve</option>
+            <option value="raw">Per-axis dead zone, minimum speed</option>
+            <option value="ideal">Ideal stick: no dead zone, straight</option>
+          </select>
+        </div>
+        <div class="field"><label for="gdz">Dead zone</label><output id="gdzOut"></output><input id="gdz" type="range" min="0" max="40" step="1" value="15"><small>% of the stick the game ignores</small></div>
+        <div class="field"><label for="gpow">Curve</label><output id="gpowOut"></output><input id="gpow" type="range" min="1" max="3" step="0.1" value="1.6"><small>turn speed = top × push^curve</small></div>
+        <div class="field"><label for="gtop">Top speed</label><output id="gtopOut"></output><input id="gtop" type="range" min="60" max="720" step="10" value="240"><small>°/s at full push</small></div>
+        <div class="field"><label for="gfps">Game frame rate</label><output id="gfpsOut"></output><input id="gfps" type="range" min="30" max="60" step="30" value="60"><small>the game reads the stick once a frame</small></div>
+        <label class="check"><input id="gaxis" type="checkbox"><span>Per-axis dead zone<small>each axis ignored on its own</small></span></label>
+        <label class="check"><input id="graw" type="checkbox"><span>No rescale<small>turns at a minimum speed from the dead zone's edge</small></span></label>
+      </div>
+    </div>
+    <p class="note"><b>How to read it:</b> move the mouse and watch the blue crosshair chase the amber ring. A real mouse would keep them together. The stick on the right shows what the converter sends the PS4; the dark area is what the simulated game ignores.</p>
+    <p class="note"><b>The 8 directions:</b> pick "Per-axis dead zone, minimum speed", untick "Turn test done", and draw slow circles: the camera only moves straight or at 45°, and slow moves do nothing. Tick it again (the converter now knows the dead zone's size and shape) and the circles come back round.</p>
+  </section>
+</div>
+
+<script>
+(() => {
+'use strict';
+// ---------- the converter's code (common/goldinput_settings.h), ported line for line ----------
+const GI_EDGE_T = 0.06;
+function turnPoints(s) {
+  const dz = s.deadzone / 100, tp = [], rp = [];
+  for (const [pct, rate] of s.turn) {
+    let t = (pct / 100 - dz) / (1 - dz);
+    if (t <= 0) continue;
+    const n = tp.length;
+    if (n && (t <= tp[n - 1] || rate <= rp[n - 1])) continue;
+    tp.push(t > 1 ? 1 : t); rp.push(rate);
+  }
+  if (!tp.length) { tp.push(1); rp.push(360); }
+  return [tp, rp];
+}
+function turnPower(tp, rp, n, i) {
+  if (n < 2) return 1;
+  if (i > n - 2) i = n - 2;
+  if (i < 0) i = 0;
+  const g = Math.log2(rp[i + 1] / rp[i]) / Math.log2(tp[i + 1] / tp[i]);
+  return g < 0.3 ? 0.3 : g > 5 ? 5 : g;
+}
+function topRate(s) { const [, rp] = turnPoints(s); return rp[rp.length - 1]; }
+function rateForPush(s, push) {
+  const [tp, rp] = turnPoints(s), n = tp.length, dz = s.deadzone / 100, t = (push - dz) / (1 - dz);
+  if (t <= 0) return 0;
+  if (t >= tp[n - 1]) return rp[n - 1];
+  const step = tp[0] <= GI_EDGE_T;
+  if (t < tp[0] && step) return rp[0];
+  let i = 0;
+  while (i < n - 1 && t >= tp[i + 1]) i++;
+  if (t < tp[0]) i = -1;
+  if (step) return rp[i] + (rp[i + 1] - rp[i]) * (t - tp[i]) / (tp[i + 1] - tp[i]);
+  const k = i < 0 ? 0 : i;
+  return rp[k] * Math.pow(t / tp[k], turnPower(tp, rp, n, i < 0 ? 0 : i));
+}
+function pushForRate(s, rate) {
+  if (rate <= 0) return 0;
+  const [tp, rp] = turnPoints(s), n = tp.length, dz = s.deadzone / 100;
+  let t;
+  if (rate >= rp[n - 1]) t = tp[n - 1];
+  else if (rate < rp[0] && tp[0] <= GI_EDGE_T) t = tp[0];
+  else if (tp[0] <= GI_EDGE_T) {
+    let i = 0;
+    while (i < n - 1 && rate >= rp[i + 1]) i++;
+    t = tp[i] + (tp[i + 1] - tp[i]) * (rate - rp[i]) / (rp[i + 1] - rp[i]);
+  } else {
+    let i = 0;
+    while (i < n - 1 && rate >= rp[i + 1]) i++;
+    if (rate < rp[0]) i = -1;
+    const k = i < 0 ? 0 : i;
+    t = tp[k] * Math.pow(rate / rp[k], 1 / turnPower(tp, rp, n, k));
+  }
+  return dz + t * (1 - dz);
+}
+function pushByte(v) { // -> [byte, the push the game reads]
+  let b = 128 + Math.trunc(v * 127.5 + (v < 0 ? -0.5 : 0.5));
+  b = b < 0 ? 0 : b > 255 ? 255 : b;
+  const r = (b - 128) / 127.5;
+  return [b, r < -1 ? -1 : r > 1 ? 1 : r];
+}
+// gi_stick_frame: one game frame; k = {dx, dy} degrees owed; returns [bx, by]
+function stickFrame(s, k, cx, cy, fs, idle) {
+  const dpc = 360 * 2.54 / (s.cm * s.dpi);
+  k.dx += cx * dpc;
+  k.dy += cy * dpc * s.vertical / 100;
+  const top = topRate(s);
+  let tau = s.smooth / 1000;
+  if (tau < fs) tau = fs;
+  const pEdge = s.deadzone / 100 + 1 / 127.5, rMin = rateForPush(s, pEdge), pulse = rMin * fs;
+  const most = top * (tau + s.carry / 1000);
+  let dm = Math.hypot(k.dx, k.dy);
+  if (dm > most) { k.dx *= most / dm; k.dy *= most / dm; dm = most; }
+  let wx = k.dx / tau, wy = k.dy / tau, wm = Math.hypot(wx, wy);
+  if (wm > top) { wx *= top / wm; wy *= top / wm; wm = top; }
+  let bx = 128, by = 128;
+  if (s.square) {
+    const w = [wx, wy], d = [k.dx, k.dy], b = [128, 128];
+    for (let a = 0; a < 2; a++) {
+      const aw = Math.abs(w[a]), ad = Math.abs(d[a]);
+      let p = 0;
+      if (aw >= rMin) p = (w[a] < 0 ? -1 : 1) * pushForRate(s, aw);
+      else if (ad >= pulse || (idle && ad >= 0.5 * pulse)) p = d[a] < 0 ? -pEdge : pEdge;
+      const [bb, e] = pushByte(p);
+      const r = rateForPush(s, Math.abs(e));
+      if (r <= 0) b[a] = 128; else { b[a] = bb; d[a] -= (e < 0 ? -r : r) * fs; }
+    }
+    bx = b[0]; by = b[1]; k.dx = d[0]; k.dy = d[1];
+  } else {
+    let ux = 0, uy = 0, p = 0;
+    if (wm > 0 && wm >= rMin) { ux = wx / wm; uy = wy / wm; p = pushForRate(s, wm); }
+    else if (dm > 0 && (dm >= pulse || (idle && dm >= 0.5 * pulse))) { ux = k.dx / dm; uy = k.dy / dm; p = pEdge; }
+    const [b1, ex] = pushByte(ux * p), [b2, ey] = pushByte(uy * p);
+    const em = Math.hypot(ex, ey), r = em > 0 ? rateForPush(s, em > 1 ? 1 : em) : 0;
+    if (r > 0) { bx = b1; by = b2; k.dx -= ex / em * r * fs; k.dy -= ey / em * r * fs; }
+  }
+  if (idle && Math.hypot(k.dx, k.dy) < 0.5 * pulse) { k.dx = 0; k.dy = 0; }
+  return [bx, by];
+}
+
+// ---------- hand mode: the mouse tilts the stick, which drifts back to the centre ----------
+function handFrame(s, h, dzComp, square) {
+  // h.x, h.y: the tilt, -1..1 (the hand's, before the game's dead zone)
+  let mx = h.x, my = h.y;
+  const m = Math.hypot(mx, my);
+  if (m < 0.002) return [128, 128];
+  const shaped = Math.pow(Math.min(1, m), s.curve);
+  let px, py;
+  if (square) { // each axis clears the dead zone on its own
+    const ax = Math.pow(Math.min(1, Math.abs(mx)), s.curve), ay = Math.pow(Math.min(1, Math.abs(my)), s.curve);
+    px = ax > 0.002 ? Math.sign(mx) * (dzComp + (1 - dzComp) * ax) : 0;
+    py = ay > 0.002 ? Math.sign(my) * (dzComp + (1 - dzComp) * ay) : 0;
+  } else {
+    const p = dzComp + (1 - dzComp) * shaped;
+    px = mx / m * p; py = my / m * p;
+  }
+  return [pushByte(px)[0], pushByte(py)[0]];
+}
+
+// ---------- the simulated game ----------
+const PRESETS = {
+  ps4: { dz: 15, pow: 1.6, top: 240, fps: 60, axis: false, raw: false },
+  raw: { dz: 25, pow: 1.0, top: 200, fps: 60, axis: true, raw: true },
+  ideal: { dz: 0, pow: 1.0, top: 240, fps: 60, axis: false, raw: false },
+};
+function gameRate(g, vx, vy) {
+  const dz = g.dz / 100;
+  const curve = a => {
+    if (a < dz || a <= 0) return 0;
+    const t = g.raw ? Math.min(1, a) : (Math.min(1, a) - dz) / (1 - dz || 1);
+    return g.top * Math.pow(Math.max(0, t), g.pow);
+  };
+  if (g.axis) return [Math.sign(vx) * curve(Math.abs(vx)), Math.sign(vy) * curve(Math.abs(vy))];
+  const m = Math.hypot(vx, vy);
+  const r = curve(m);
+  return m > 0 ? [vx / m * r, vy / m * r] : [0, 0];
+}
+// what the turn test would save for this game (steps 1-5)
+function turnTestOf(g) {
+  const dzm = Math.round(g.dz) / 100;
+  const pts = [];
+  for (const f of [0.4, 0.65, 1]) {
+    const p = dzm + f * (1 - dzm);
+    pts.push([Math.round(p * 100), Math.round(gameRate(g, p, 0)[0])]);
+  }
+  const pe = dzm + 0.02, re = gameRate(g, pe, 0)[0];
+  if (re >= 6) pts.unshift([Math.round(pe * 100), Math.round(re)]); // step 5 saw a full turn
+  return { deadzone: Math.round(g.dz), turn: pts.filter(p => p[1] > 0) };
+}
+
+// ---------- state ----------
+const $ = id => document.getElementById(id);
+const S = { cm: 30, dpi: 1600, vertical: 100, carry: 0, smooth: 8, fps: 60, deadzone: 27, square: false, turn: [[100, 360]], curve: 1 };
+const G = { ...PRESETS.ps4 };
+const H = { tilt: 300, spring: 120 };
+let mode = 'aim', calibrated = true;
+const sim = {
+  t: 0, k: { dx: 0, dy: 0 }, hand: { x: 0, y: 0 }, accX: 0, accY: 0, nextConv: 0, nextGame: 0, lastMove: -1e9,
+  bx: 128, by: 128, rate: [0, 0], cam: { yaw: 0, pitch: 0 }, ghost: { yaw: 0, pitch: 0 },
+  hist: [], events: [],
+};
+function applyCalibration() {
+  // the turn test (converter v00.10) measures the dead zone's size, its shape and the speeds
+  const dz = calibrated ? turnTestOf(G) : { deadzone: 27, turn: [[100, 360]] };
+  S.deadzone = dz.deadzone; S.turn = dz.turn;
+  S.square = calibrated ? G.axis && G.dz >= 3 : false;
+  const box = document.getElementById('square');
+  if (box) box.checked = S.square;
+}
+
+// one millisecond of time: the converter (once a stick frame), the game (once a game frame), the camera
+function stepMs(ev) {
+  const dpc = 360 * 2.54 / (S.cm * S.dpi);
+  if (ev) {
+    sim.accX += ev.dx; sim.accY += ev.dy;
+    sim.ghost.yaw += ev.dx * dpc;
+    sim.ghost.pitch = clampPitch(sim.ghost.pitch - ev.dy * dpc * S.vertical / 100);
+    sim.hand.x += ev.dx / H.tilt; sim.hand.y += ev.dy / H.tilt;
+    const hm = Math.hypot(sim.hand.x, sim.hand.y);
+    if (hm > 1) { sim.hand.x /= hm; sim.hand.y /= hm; }
+    if (ev.dx || ev.dy) sim.lastMove = sim.t;
+  }
+  const decay = Math.exp(-1 / H.spring);
+  sim.hand.x *= decay; sim.hand.y *= decay;
+  if (sim.t >= sim.nextConv) {
+    const fs = 1 / S.fps;
+    sim.nextConv += 1000 / S.fps;
+    if (mode === 'aim') {
+      [sim.bx, sim.by] = stickFrame(S, sim.k, sim.accX, sim.accY, fs, sim.t - sim.lastMove > 100);
+    } else {
+      [sim.bx, sim.by] = handFrame(S, sim.hand, S.deadzone / 100, S.square);
+    }
+    sim.accX = 0; sim.accY = 0;
+  }
+  if (sim.t >= sim.nextGame) {
+    sim.nextGame += 1000 / G.fps;
+    sim.rate = gameRate(G, clamp1((sim.bx - 128) / 127.5), clamp1((sim.by - 128) / 127.5));
+  }
+  sim.cam.yaw += sim.rate[0] * 0.001;
+  sim.cam.pitch = clampPitch(sim.cam.pitch - sim.rate[1] * 0.001 * S.vertical / 100);
+  sim.t += 1;
+}
+const clamp1 = v => v < -1 ? -1 : v > 1 ? 1 : v;
+const clampPitch = p => p < -70 ? -70 : p > 70 ? 70 : p;
+
+// mouse events, kept with their time and replayed into the milliseconds they happened in
+let captured = false;
+const startClock = performance.now();
+function pushEvent(t, dx, dy) { sim.events.push({ t, dx, dy }); }
+function onMove(e) {
+  if (!captured) return;
+  const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  for (const c of list) pushEvent(c.timeStamp - startClock, c.movementX || 0, c.movementY || 0);
+}
+document.addEventListener('pointerrawupdate', onMove);
+if (!('onpointerrawupdate' in window)) document.addEventListener('pointermove', onMove);
+
+// the demo: a hand drawing loops, strokes and slow aims
+function demoMotion(t) {
+  const s = t / 1000, phase = s % 9;
+  if (phase < 3) { const a = s * 2.2; return [Math.cos(a) * 1.1, Math.sin(a) * 1.1]; }          // circles
+  if (phase < 4.2) return [phase < 3.6 ? 2.4 : -2.4, 0];                                         // a flick and back
+  if (phase < 6) { const a = s * 0.9; return [Math.cos(a) * 0.18, Math.sin(a * 1.3) * 0.12]; }   // slow, fine aim
+  if (phase < 7) return [0, 0];                                                                   // still
+  return [0.6 * Math.sin(s * 5), 0.35];                                                           // a diagonal sweep
+}
+
+function advance(now) {
+  const target = now - startClock;
+  if (target - sim.t > 250) { // a hidden tab: skip ahead
+    sim.t = Math.floor(target) - 1; sim.nextConv = sim.t; sim.nextGame = sim.t; sim.events.length = 0;
+  }
+  sim.events.sort((a, b) => a.t - b.t);
+  let ei = 0;
+  while (sim.t < target) {
+    let dx = 0, dy = 0;
+    if (!captured) {
+      const [mx, my] = demoMotion(sim.t);
+      dx = mx; dy = my; // counts per ms
+    }
+    while (ei < sim.events.length && sim.events[ei].t <= sim.t + 1) { dx += sim.events[ei].dx; dy += sim.events[ei].dy; ei++; }
+    stepMs(dx || dy ? { dx, dy } : null);
+    if (sim.t % 10 === 0) record();
+  }
+  sim.events.splice(0, ei);
+}
+
+// history for the timeline and the readouts (every 10 ms)
+let lastGhostYaw = 0, lastGhostPitch = 0, lastCamYaw = 0, lastCamPitch = 0;
+function record() {
+  const g = sim.ghost, c = sim.cam;
+  const ms = Math.hypot(g.yaw - lastGhostYaw, g.pitch - lastGhostPitch) * 100;
+  const cs = Math.hypot(c.yaw - lastCamYaw, c.pitch - lastCamPitch) * 100;
+  lastGhostYaw = g.yaw; lastGhostPitch = g.pitch; lastCamYaw = c.yaw; lastCamPitch = c.pitch;
+  sim.hist.push({ t: sim.t, ms, cs, sx: (sim.bx - 128) / 127.5, sy: (sim.by - 128) / 127.5,
+    gap: Math.hypot(g.yaw - c.yaw, g.pitch - c.pitch), hx: sim.hand.x, hy: sim.hand.y });
+  while (sim.hist.length && sim.t - sim.hist[0].t > 4000) sim.hist.shift();
+}
+function lagMs() { // the shift that lines camera speed up with mouse speed best, over the last 2 s
+  const h = sim.hist.slice(-200);
+  if (h.length < 60) return 0;
+  let best = 0, bestScore = -Infinity;
+  for (let shift = 0; shift <= 30; shift++) {
+    let sc = 0;
+    for (let i = shift; i < h.length; i++) sc -= Math.abs(h[i].cs - h[i - shift].ms);
+    sc /= (h.length - shift);
+    if (sc > bestScore) { bestScore = sc; best = shift; }
+  }
+  return best * 10;
+}
+
+// ---------- drawing ----------
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = {};
+function fit(canvas) {
+  const r = canvas.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  const w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  return [w, h, d];
+}
+const wrap180 = a => ((a % 360) + 540) % 360 - 180;
+function drawView() {
+  const cv = $('view'), [W, Hh, d] = fit(cv), x = cv.getContext('2d');
+  const fov = 90, vfov = fov * Hh / W, cam = sim.cam;
+  const sx = yaw => W / 2 + wrap180(yaw - cam.yaw) / (fov / 2) * (W / 2);
+  const sy = pitch => Hh / 2 - (pitch - cam.pitch) / (vfov / 2) * (Hh / 2);
+  const horizon = sy(0);
+  const sky = x.createLinearGradient(0, 0, 0, Math.max(1, horizon));
+  sky.addColorStop(0, C.skyTop); sky.addColorStop(1, C.skyLow);
+  x.fillStyle = sky; x.fillRect(0, 0, W, Math.max(0, horizon));
+  x.fillStyle = C.ground; x.fillRect(0, Math.max(0, horizon), W, Hh - Math.max(0, horizon));
+  // ground lines
+  x.strokeStyle = C.line; x.lineWidth = 1 * d;
+  for (const p of [-3, -6, -10, -16, -25, -40, -60]) { const y = sy(p); if (y > 0 && y < Hh) { x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); } }
+  // posts every 10 degrees, labelled every 45
+  const names = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
+  x.font = `600 ${12 * d}px ${C.mono}`; x.textAlign = 'center';
+  for (let a = 0; a < 360; a += 10) {
+    const px = sx(a);
+    if (px < -20 || px > W + 20) continue;
+    const big = a % 45 === 0, top = sy(big ? 22 : 9);
+    x.strokeStyle = big ? C.muted : C.line; x.lineWidth = (big ? 2 : 1) * d;
+    x.beginPath(); x.moveTo(px, horizon); x.lineTo(px, top); x.stroke();
+    if (big) { x.fillStyle = C.muted; x.fillText(names[a], px, top - 6 * d); }
+  }
+  // targets at fixed places
+  for (const [ty, tp] of [[20, 6], [60, -4], [105, 12], [150, 2], [200, -8], [245, 15], [290, 5], [330, -3]]) {
+    const px = sx(ty), py = sy(tp);
+    if (px < -30 || px > W + 30) continue;
+    x.strokeStyle = C.bad; x.lineWidth = 2 * d;
+    x.beginPath(); x.arc(px, py, 9 * d, 0, Math.PI * 2); x.stroke();
+    x.beginPath(); x.arc(px, py, 3 * d, 0, Math.PI * 2); x.fillStyle = C.bad; x.fill();
+  }
+  // where a real mouse would aim
+  const gx = W / 2 + wrap180(sim.ghost.yaw - cam.yaw) / (fov / 2) * (W / 2), gy = sy(sim.ghost.pitch);
+  x.strokeStyle = C.mouse; x.lineWidth = 2 * d; x.setLineDash([4 * d, 4 * d]);
+  x.beginPath(); x.moveTo(W / 2, Hh / 2); x.lineTo(gx, gy); x.stroke(); x.setLineDash([]);
+  x.beginPath(); x.arc(gx, gy, 14 * d, 0, Math.PI * 2); x.stroke();
+  // the crosshair: the game's camera
+  x.strokeStyle = C.accent; x.lineWidth = 2.5 * d;
+  const c = 12 * d, gap = 5 * d;
+  x.beginPath();
+  x.moveTo(W / 2 - c, Hh / 2); x.lineTo(W / 2 - gap, Hh / 2); x.moveTo(W / 2 + gap, Hh / 2); x.lineTo(W / 2 + c, Hh / 2);
+  x.moveTo(W / 2, Hh / 2 - c); x.lineTo(W / 2, Hh / 2 - gap); x.moveTo(W / 2, Hh / 2 + gap); x.lineTo(W / 2, Hh / 2 + c);
+  x.stroke();
+  if (!captured) {
+    x.fillStyle = 'rgba(11,15,20,0.7)'; x.fillRect(12 * d, 12 * d, 230 * d, 30 * d);
+    x.fillStyle = C.fg; x.textAlign = 'left'; x.font = `500 ${13 * d}px ${C.body}`;
+    x.fillText('Demo motion: capture the mouse to drive it', 22 * d, 32 * d);
+  }
+}
+function drawStick() {
+  const cv = $('stick'), [W, Hh, d] = fit(cv), x = cv.getContext('2d');
+  x.clearRect(0, 0, W, Hh);
+  const cx = W / 2, cy = Hh / 2, R = Math.min(W, Hh) * 0.42, dz = G.dz / 100;
+  x.fillStyle = C.panel2; x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.fill();
+  // what the game ignores
+  x.fillStyle = '#2a3747';
+  if (G.axis) { x.fillRect(cx - R, cy - R * dz, 2 * R, 2 * R * dz); x.fillRect(cx - R * dz, cy - R, 2 * R * dz, 2 * R); }
+  else { x.beginPath(); x.arc(cx, cy, R * dz, 0, Math.PI * 2); x.fill(); }
+  x.strokeStyle = C.line; x.lineWidth = 1.5 * d; x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.stroke();
+  x.beginPath(); x.moveTo(cx - R, cy); x.lineTo(cx + R, cy); x.moveTo(cx, cy - R); x.lineTo(cx, cy + R); x.stroke();
+  // the last second of the stick
+  const h = sim.hist.slice(-100);
+  h.forEach((p, i) => {
+    const a = (i + 1) / h.length;
+    x.fillStyle = `rgba(92,200,245,${0.12 + 0.5 * a})`;
+    x.beginPath(); x.arc(cx + p.sx * R, cy + p.sy * R, 2.5 * d, 0, Math.PI * 2); x.fill();
+  });
+  if (mode === 'hand') {
+    x.strokeStyle = C.mouse; x.lineWidth = 2 * d;
+    x.beginPath(); x.arc(cx + sim.hand.x * R, cy + sim.hand.y * R, 6 * d, 0, Math.PI * 2); x.stroke();
+  }
+  const px = cx + (sim.bx - 128) / 127.5 * R, py = cy + (sim.by - 128) / 127.5 * R;
+  x.strokeStyle = C.accent; x.lineWidth = 3 * d; x.beginPath(); x.moveTo(cx, cy); x.lineTo(px, py); x.stroke();
+  x.fillStyle = C.accent; x.beginPath(); x.arc(px, py, 8 * d, 0, Math.PI * 2); x.fill();
+  $('stickInfo').textContent = `bytes ${sim.bx}, ${sim.by}`;
+}
+function drawTimeline() {
+  const cv = $('timeline'), [W, Hh, d] = fit(cv), x = cv.getContext('2d');
+  x.clearRect(0, 0, W, Hh);
+  const h = sim.hist; if (h.length < 2) return;
+  const t1 = h[h.length - 1].t, t0 = t1 - 4000, top = Hh * 0.6, pad = 6 * d;
+  const tx = t => (t - t0) / 4000 * W;
+  let maxS = 60; for (const p of h) maxS = Math.max(maxS, p.ms, p.cs);
+  // speeds
+  x.strokeStyle = C.line; x.lineWidth = 1 * d; x.beginPath(); x.moveTo(0, top); x.lineTo(W, top); x.stroke();
+  const line = (key, col, y0, y1, lo, hi) => {
+    x.strokeStyle = col; x.lineWidth = 2 * d; x.beginPath();
+    h.forEach((p, i) => { const y = y1 - (p[key] - lo) / (hi - lo) * (y1 - y0); i ? x.lineTo(tx(p.t), y) : x.moveTo(tx(p.t), y); });
+    x.stroke();
+  };
+  line('ms', C.mouse, pad, top - pad, 0, maxS);
+  line('cs', C.accent, pad, top - pad, 0, maxS);
+  x.fillStyle = C.dim; x.font = `500 ${11 * d}px ${C.mono}`; x.textAlign = 'right';
+  x.fillText(`${Math.round(maxS)}°/s`, W - 4 * d, pad + 10 * d);
+  // the stick: X and Y around the middle of the lower band, the game's dead zone shaded
+  const y0 = top + pad, y1 = Hh - pad, mid = (y0 + y1) / 2, half = (y1 - y0) / 2, dz = G.dz / 100;
+  x.fillStyle = 'rgba(42,55,71,0.6)'; x.fillRect(0, mid - half * dz, W, 2 * half * dz);
+  line('sx', C.good, y0, y1, -1, 1);
+  line('sy', '#b48cf0', y0, y1, -1, 1);
+}
+function readouts() {
+  const h = sim.hist; if (!h.length) return;
+  const last = h[h.length - 1], recent = h.slice(-200);
+  $('rGap').textContent = `${last.gap.toFixed(1)}°`;
+  $('rAvg').textContent = `${(recent.reduce((a, p) => a + p.gap, 0) / recent.length).toFixed(1)}°`;
+  $('rLag').textContent = `${lagMs()} ms`;
+}
+
+// ---------- controls ----------
+function bindRange(id, fmt, set) {
+  const el = $(id), out = $(id + 'Out');
+  const upd = () => { const v = parseFloat(el.value); out.textContent = fmt(v); set(v); };
+  el.addEventListener('input', upd); upd();
+}
+bindRange('cm', v => `${v} cm`, v => { S.cm = v; });
+bindRange('dpi', v => `${v}`, v => { S.dpi = v; });
+bindRange('smooth', v => `${v} ms`, v => { S.smooth = v; });
+bindRange('cfps', v => `${v} fps`, v => { S.fps = v; });
+bindRange('tilt', v => `${v}`, v => { H.tilt = v; });
+bindRange('spring', v => `${v} ms`, v => { H.spring = v; });
+bindRange('curve', v => v.toFixed(1), v => { S.curve = v; });
+bindRange('gdz', v => `${v} %`, v => { G.dz = v; applyCalibration(); });
+bindRange('gpow', v => v.toFixed(1), v => { G.pow = v; applyCalibration(); });
+bindRange('gtop', v => `${v}°/s`, v => { G.top = v; applyCalibration(); });
+bindRange('gfps', v => `${v} fps`, v => { G.fps = v; });
+$('square').addEventListener('change', e => { S.square = e.target.checked; });
+$('calibrated').addEventListener('change', e => { calibrated = e.target.checked; applyCalibration(); });
+$('gaxis').addEventListener('change', e => { G.axis = e.target.checked; applyCalibration(); });
+$('graw').addEventListener('change', e => { G.raw = e.target.checked; applyCalibration(); });
+$('preset').addEventListener('change', e => {
+  Object.assign(G, PRESETS[e.target.value]);
+  for (const [id, v] of [['gdz', G.dz], ['gpow', G.pow], ['gtop', G.top], ['gfps', G.fps]]) { $(id).value = v; $(id).dispatchEvent(new Event('input')); }
+  $('gaxis').checked = G.axis; $('graw').checked = G.raw;
+  applyCalibration();
+});
+function setMode(m) {
+  mode = m;
+  $('modeAim').setAttribute('aria-pressed', m === 'aim');
+  $('modeHand').setAttribute('aria-pressed', m === 'hand');
+  $('handLegend').hidden = m !== 'hand';
+  sim.k.dx = sim.k.dy = 0; sim.hand.x = sim.hand.y = 0;
+}
+$('modeAim').addEventListener('click', () => setMode('aim'));
+$('modeHand').addEventListener('click', () => setMode('hand'));
+$('reset').addEventListener('click', () => {
+  sim.cam.yaw = sim.cam.pitch = sim.ghost.yaw = sim.ghost.pitch = 0; sim.k.dx = sim.k.dy = 0;
+  sim.hand.x = sim.hand.y = 0; lastGhostYaw = lastCamYaw = lastGhostPitch = lastCamPitch = 0; sim.hist.length = 0;
+});
+$('cap').addEventListener('click', async () => {
+  const el = $('view');
+  try {
+    const p = el.requestPointerLock({ unadjustedMovement: true });
+    if (p && p.catch) await p.catch(() => el.requestPointerLock());
+  } catch (e) {
+    try { el.requestPointerLock(); } catch (e2) { $('status').textContent = 'This browser refused to capture the mouse. Open the lab file in Chrome or Edge.'; }
+  }
+});
+$('view').addEventListener('click', () => { if (!captured) $('cap').click(); });
+document.addEventListener('pointerlockchange', () => {
+  captured = document.pointerLockElement === $('view');
+  $('status').innerHTML = captured ? 'Mouse captured: move it. <b>Esc</b> releases it.' : 'Demo motion. <b>Capture mouse</b> to use yours, Esc releases it.';
+  sim.events.length = 0;
+});
+document.addEventListener('pointerlockerror', () => { $('status').textContent = 'The mouse could not be captured here. Open the lab file in Chrome or Edge.'; });
+
+// ---------- run ----------
+function loadColors() {
+  Object.assign(C, { accent: css('--accent'), mouse: css('--mouse'), good: css('--good'), bad: css('--bad'), fg: css('--fg'),
+    muted: css('--muted'), dim: css('--dim'), line: css('--line'), panel2: css('--panel-2'), skyTop: css('--sky-top'),
+    skyLow: css('--sky-low'), ground: css('--ground'), mono: css('--font-mono'), body: css('--font-body') });
+}
+loadColors();
+applyCalibration();
+let lastRead = 0;
+function frame(now) {
+  advance(now);
+  drawView(); drawStick(); drawTimeline();
+  if (now - lastRead > 200) { readouts(); lastRead = now; }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// the converter port against its C test (frame_test.c, PS2-style game at 60 fps): returns view vs mouse
+window.stickLabSelfTest = () => {
+  const s = { cm: 30, dpi: 1600, vertical: 100, carry: 0, smooth: 8, fps: 60, deadzone: 25, square: true,
+    turn: [[27, 81], [55, 165], [74, 222], [100, 300]] };
+  const g = { dz: 25, pow: 1, top: 300, fps: 60, axis: true, raw: true };
+  const run = (move, secs, phase) => {
+    const k = { dx: 0, dy: 0 }; const dpc = 360 * 2.54 / (s.cm * s.dpi);
+    let view = [0, 0], mouse = [0, 0], nextConv = 0, nextGame = phase, lastMove = -1, fx = 0, fy = 0, rate = [0, 0], bx = 128, by = 128;
+    for (let i = 0; i * 0.001 < secs + 0.4; i++) {
+      const t = i * 0.001, [cx, cy] = t < secs ? move(t) : [0, 0];
+      mouse[0] += cx * dpc; mouse[1] += cy * dpc; fx += cx; fy += cy;
+      if (cx || cy) lastMove = t;
+      if (t >= nextConv) { nextConv += 1 / s.fps; [bx, by] = stickFrame(s, k, fx, fy, 1 / s.fps, t - lastMove > 0.1); fx = fy = 0; }
+      if (t >= nextGame) { nextGame += 1 / 60; rate = gameRate(g, (bx - 128) / 127.5, (by - 128) / 127.5); }
+      view[0] += rate[0] * 0.001; view[1] += rate[1] * 0.001;
+    }
+    return { mouse: mouse.map(v => +v.toFixed(1)), view: view.map(v => +v.toFixed(1)) };
+  };
+  return {
+    slowSideways: run(() => [0.25, 0], 1.0, 0.0071),
+    slowDiagonal: run(() => [0.3, 0.1], 1.0, 0.0033),
+    medium: run(() => [2.0, 0.7], 0.5, 0.0101),
+  };
+};
+})();
+</script>
