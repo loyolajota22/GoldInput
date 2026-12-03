@@ -162,6 +162,21 @@ jobs:
 
           echo "Payload compilado com sucesso."
 
+      # 10b. Diagnóstico temporário (pode apagar depois que o PKG funcionar)
+      - name: Diagnose OpenOrbis / ps4-kit
+        shell: bash
+        run: |
+          echo "== OPENORBIS = $OPENORBIS"
+          ls -la "$OPENORBIS" || true
+          echo "== arquivos .cmake dentro do OpenOrbis"
+          find "$OPENORBIS" -name '*.cmake' | head -30 || true
+          echo "== ps4-kit-toolchain.cmake"
+          cat "$PS4_KIT/toolchain/ps4-kit-toolchain.cmake" || true
+          echo "== pastas do ps4-kit"
+          ls -la "$PS4_KIT" "$PS4_KIT/toolchain" || true
+          echo "== menções a OpenOrbis no ps4-kit"
+          grep -rIn -i "openorbis" "$PS4_KIT" --include=*.md --include=*.sh --include=*.cmake | head -40 || true
+
       # 11. Compilar aplicativo e gerar PKG
       - name: Build Gold Input PKG
         shell: bash
