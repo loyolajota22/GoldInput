@@ -99,6 +99,9 @@ jobs:
             https://github.com/iHaiDeeZ/ps4-kit.git \
             "$HOME/ps4-kit"
 
+          # Os scripts do ps4-kit vêm sem permissão de execução
+          find "$HOME/ps4-kit" -type f -name '*.sh' -exec chmod +x {} +
+
           echo "PS4_KIT=$HOME/ps4-kit" >> "$GITHUB_ENV"
 
           mkdir -p \
