@@ -1,139 +1,121 @@
-# GoldInput
+<p align="center">
+  <img src="docs/images/banner.png" alt="Gold Input: teclado e mouse USB como um DualShock 4" width="100%">
+</p>
 
-Plugin universal para dispositivos de entrada USB pra PS4 com jailbreak utilizando GoldHEN. Para reportar erros chame @loyolajota ou @joaoxxr0 no discord.
+<h3 align="center">Seu teclado e mouse USB como o controle do PS4. Em todo lugar.</h3>
 
------------------------------------------------------------------------------
+Para reportar erros chame @loyolajota ou @joaoxxr0 no Discord.
 
-O GoldInput é um plugin homebrew experimental que permite utilizar diferentes dispositivos de entrada USB diretamente em um PS4 com jailbreak.
+---
 
-Ele oferece suporte a diferentes controles, gamepads HID genéricos, mouses e teclados, lendo seus comandos diretamente através da USB e traduzindo-os para comandos de controle que os jogos de PS4 conseguem utilizar.
+> [!IMPORTANT]
+> **No PS4 o mouse vira o analógico direito.** Um analógico só diz ao jogo *a que velocidade* girar a
+> câmera, e todo jogo limita essa velocidade. Movimentos pequenos e rastreamento saem quase 1:1, mas
+> viradas rápidas são cortadas pelo limite do próprio jogo. Nenhum conversor consegue passar disso.
 
-Os comandos dos dispositivos conectados são combinados com os dados do controle recebidos pelo jogo, utilizando o mesmo jogador do DualShock 4 conectado.
+## O que é
 
-## Mouse & Keyboard Mapping
+O Gold Input faz um teclado e um mouse USB ligados a um PS4 com jailbreak virarem um **DualShock 4 que o
+console inteiro enxerga**: tela inicial, botão PS, menu rápido e todos os jogos.
 
-| Mouse / Teclado | PS4 Input |
-|------------------|-----------|
-| **WASD** | Analógico Esquerdo |
-| **Movimento do Mouse** | Analógico Direito |
-| **Left Click** | R2 |
-| **Right Click** | L2 |
-| **Space** | X |
-| **E** | Quadrado |
-| **Q** | Triângulo |
-| **Ctrl** | Círculo |
-| **Enter** | Options |
+Ele tem duas partes:
 
-## Dispositivos suportados
+- **O conversor** (`goldinput.bin`), um payload do GoldHEN. Pega o teclado e o mouse do sistema, cria um
+  DualShock 4 virtual para o seu usuário e desliga o controle real para os jogos lerem o virtual.
+- **O app** (Gold Input), um app homebrew que liga e desliga o conversor, edita teclas e ajustes do mouse e
+  mostra o que cada tecla faz.
 
-O GoldInput inclui suporte para:
+<p align="center">
+  <img src="docs/images/home.png" alt="Tela Home" width="49%">
+  <img src="docs/images/bindings.png" alt="Tela Bindings" width="49%">
+</p>
 
-- Nintendo Switch Pro Controller
-- DualSense (PlayStation 5)
-- Controles Xbox One
-- Controles Xbox Series
-- Gamepads USB HID genéricos
-- Mouses USB
-- Teclados USB
-- Outros dispositivos HID compatíveis
+## Destaques
 
-### Importante
-
-O GoldInput é um **projeto experimental**.
-
-Nem todos os dispositivos suportados foram testados em hardware real, pois não possuo todos os controles e dispositivos listados acima.
-
-O suporte foi implementado para esses dispositivos, porém a compatibilidade real pode variar dependendo do modelo, implementação USB/HID, firmware do PS4 e jogo.
-
-Caso você possua um desses dispositivos, fique à vontade para testá-lo e informar se funciona corretamente, parcialmente ou se apresenta algum problema.
-
-## Recursos
-
-- Suporte a diferentes controles USB
-- Suporte a gamepads USB HID genéricos
-- Suporte a mouse USB
-- Suporte a teclado USB
-- Não requer PC ou adaptador externo
-- Funciona diretamente dentro dos jogos através de um plugin do GoldHEN
-
-## Requisitos
-
-- PS4 com jailbreak
-- GoldHEN
-- Dispositivo de entrada USB compatível
-- DualShock 4
+- **Controle de verdade para o sistema**: o PS4 vê um DualShock 4 real atribuído ao seu usuário.
+- **Qualquer tecla pode ser qualquer botão**: até quatro teclas/botões do mouse por botão do controle,
+  todas as teclas do teclado (F13–F24 incluídas), até 8 botões do mouse e a roda.
+- **Feito também para PS2 Classics**: Start e Select vêm de cliques nos terços do touchpad (Tab e Backspace).
+- **Mouse que mira o melhor que um analógico permite**: sensibilidade em cm por volta completa; um
+  **teste de giro** de 1 minuto em cada jogo mede a zona morta e as velocidades de giro.
+- **Jogos que leem o mouse USB sozinhos** (Terraria) recebem o mouse de verdade enquanto rodam.
+- **Tester** que acende cada tecla pressionada e mostra o que ela faz no controle, e **Mouse check**.
+- Teclados e mouses ligados depois são achados em poucos segundos.
 
 ## Como usar
 
-1. Certifique-se de que seu PS4 possui jailbreak e está executando o GoldHEN.
-2. Ative os plugins nas configurações do GoldHEN.
-3. Baixe e instale o PKG do GoldInput.
-4. Abra o aplicativo GoldInput.
-5. Pressione **OK** e aguarde a mensagem **"Plugin installed successfully."**
-6. Feche o aplicativo após a instalação.
-7. Conecte seu controle, mouse ou teclado ao PS4 através da USB.
-8. Abra um jogo.
-9. Mantenha o DualShock 4 ligado e conectado enquanto estiver utilizando o GoldInput.
+**Você precisa de:** PS4 com jailbreak e **GoldHEN** com o **BIN loader** ligado, um teclado e um mouse USB
+(com fio, ou sem fio com o receptor USB).
 
-## Compatibilidade
+1. Instale o **`GoldInput-vXX.XX.pkg`** com o **Package Installer** do GoldHEN.
+   *Se você usava a versão antiga (plugin), desinstale antes com o `ProCon-Uninstaller.pkg`.*
+2. Ligue o teclado e o mouse no PS4.
+3. Abra o **Gold Input** e aperte **Start converter**. Uma notificação mostra o que foi pego, seu
+   DualShock 4 desliga e, daí em diante, teclado e mouse são o seu controle.
+4. Em cada jogo que você joga com o mouse, deixe a sensibilidade de câmera do jogo alta, aperte **Alt+T** e
+   siga os seis passos do teste de giro (Espaço marca, Esc para).
 
-O GoldInput foi desenvolvido e testado em:
+O app envia o conversor ao BIN loader do GoldHEN na porta 9090. Se ele disser que o BIN loader não responde,
+desligue e ligue de novo nas configurações do GoldHEN. Também dá para mandar o `.bin` de um PC:
+`python tools/send_payload.py payload/goldinput.bin <ip-do-ps4>`.
 
-- PS4 firmware **14.00**
-- GoldHEN
+**Para parar:** botão **Stop converter** no app, ou **Ctrl+Alt+End**. Depois aperte o botão PS do seu
+DualShock 4 para ligá-lo de novo.
 
-A compatibilidade com outras versões de firmware ainda não foi completamente verificada.
+## Controles padrão
 
-A compatibilidade pode variar dependendo do dispositivo e do jogo.
+| Teclado e mouse | DualShock 4 |
+|---|---|
+| W A S D | Analógico esquerdo |
+| Mouse | Analógico direito |
+| Espaço / Ctrl / Q / E | X / Círculo / Triângulo / Quadrado |
+| F | R1 |
+| Botão direito / esquerdo | L2 / R2 |
+| Shift / Botão do meio | L3 / R3 |
+| Setas, roda do mouse | D-pad |
+| Enter / Home | OPTIONS / botão PS |
+| Tab / Backspace | Terço direito / esquerdo do touchpad |
 
-Relatórios de compatibilidade são bem-vindos.
+Mude tudo na tela **Bindings** do app ou em `/data/goldinput/config.ini`.
 
-Caso teste algum dispositivo, informe:
+### Atalhos enquanto o conversor roda
 
-- Nome/modelo do dispositivo
-- Firmware do PS4
-- Versão do GoldHEN
-- Se os botões/teclas funcionam corretamente
-- Se os analógicos, gatilhos ou movimento do mouse funcionam corretamente
-- Crashes ou outros comportamentos inesperados
+| Aperte | Para |
+|---|---|
+| Ctrl+Alt+End | Parar o conversor |
+| Alt+PgUp / Alt+PgDn | Mouse mais rápido / mais lento |
+| Alt+T | Teste de giro |
+| Alt+M | Dar o mouse ao jogo, ou pegar de volta |
+| Alt+Delete | Desligar controles reais |
 
-Esses relatos ajudam a determinar quais dispositivos são realmente compatíveis com o GoldInput.
+## Seus arquivos
 
-## Mouse e teclado
+Tudo fica em **`/data/goldinput/`**: `config.ini` (teclas e ajustes; o conversor aplica mudanças em até 1 s,
+dá para editar por FTP), `goldinput.log` e `status`.
 
-As teclas do teclado são mapeadas para botões e movimentos do controle.
+## Lista de compatibilidade
 
-Isso funciona através de **emulação de controle**, e não como suporte nativo a mouse e teclado. Os jogos continuam recebendo comandos equivalentes aos de um controle, portanto o comportamento do mouse pode variar dependendo da deadzone, sensibilidade e processamento dos analógicos de cada jogo.
+`docs/index.html` + `docs/games.json` são o site da lista de jogos testados do Gold Input.
 
-## Limitações
+## Compilando
 
-os seguintes recursos podem estam indisponíveis:
+- **Conversor:** `payload/` com o [ps4-payload-sdk](https://github.com/Scene-Collective/ps4-payload-sdk)
+  (`PS4SDK=~/ps4-payload-sdk make`). Há um workflow em `.github/workflows/build-payload.yml`.
+- **App e PKG:** `app/` com o [ps4-kit](https://github.com/iHaiDeeZ/ps4-kit) (`app/build.sh` no WSL). Gera
+  `out/GoldInput-vXX.XX.pkg` (título `GINP00001`) já com o `goldinput.bin` dentro, então compile o payload
+  antes. `app/pc/build.sh` renderiza as telas no PC.
+- `common/goldinput_settings.h` é compartilhado pelos dois.
+- `legacy-plugin/` guarda o código do plugin antigo, só como referência.
 
-- Bluetooth
-- Vibração
-- Giroscópio / controles de movimento
-- Funcionalidades do touchpad
-- Botão PS/Home/Guide
-- Recursos específicos de determinados controles
-- Botões adicionais de alguns mouses
-- Teclas especiais de alguns teclados
+## Avisos
 
-Se precisar de algum deles, faca os comandos no seu DS4.
+Projeto homebrew experimental e gratuito, fornecido como está, sem garantia de compatibilidade com todos os
+jogos, firmwares ou dispositivos. Alguns jogos proíbem adaptadores de teclado e mouse no online: confira as
+regras antes. Sem ligação com a Sony Interactive Entertainment. Use no seu console, com jogos que você
+possui, por sua conta e risco.
 
-Atualmente, o DualShock 4 deve permanecer conectado enquanto outro dispositivo de entrada estiver sendo utilizado.
+## Créditos
 
-A compatibilidade com dispositivos HID genéricos não é garantida. Dispositivos HID podem utilizar diferentes formatos de reports, mapeamentos e implementações mesmo quando são identificados como dispositivos USB HID padrão.
-
-## Aviso
-
-O GoldInput é um projeto homebrew experimental gratuito fornecido no estado em que se encontra.
-
-Alguns tipos de dispositivos suportados não foram testados por mim por não possuir todo o hardware necessário.
-
-A presença do suporte no GoldInput **não garante que todos os controles, mouses, teclados ou modelos de dispositivos funcionarão corretamente**.
-
-Os testes ficam atualmente a critério dos usuários que possuem hardware compatível.
-
-Relatórios de bugs, compatibilidade e feedback técnico são bem-vindos.
-
-Não há garantia de futuras atualizações, recursos adicionais ou compatibilidade com todos os jogos de PS4, versões de firmware, versões do GoldHEN ou dispositivos USB.
+O conversor e o app vêm do **[KBM-PS4](https://github.com/iHaiDeeZ/KBM-PS4)** de iHaiDeeZ (licença MIT).
+Também: **GoldHEN**, **Scene Collective ps4-payload-sdk**, **OpenOrbis**, **stb** (Sean Barrett), fontes
+**Roboto** e **Liberation Mono** (SIL OFL). Licença em [LICENSE](LICENSE).
