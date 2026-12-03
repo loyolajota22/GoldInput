@@ -1,47 +1,182 @@
-name: Build GoldInput
+
+name: Build Gold Input
 
 on:
-  workflow_dispatch:
   push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
-    runs-on: windows-latest
+    name: Compile Gold Input PS4
+    runs-on: ubuntu-24.04
+
     steps:
-      - uses: actions/checkout@v4
+      # 1. Baixar o repositório
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
+      # 2. Instalar dependências
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
 
-      - uses: actions/setup-dotnet@v4
+          sudo apt-get install -y \
+            build-essential \
+            binutils \
+            gcc \
+            make \
+            cmake \
+            ninja-build \
+            curl \
+            git \
+            wget \
+            python3 \
+            unzip \
+            tar \
+            libxml2 \
+            pkg-config
+
+      # 3. Instalar LLVM 21
+      - name: Install LLVM 21
+        run: |
+          wget https://apt.llvm.org/llvm.sh
+          chmod +x llvm.sh
+          sudo ./llvm.sh 21
+
+          sudo apt-get install -y \
+            clang-21 \
+            lld-21 \
+            llvm-21
+
+      # 4. Instalar .NET
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
 
-      - name: Download toolchains
-        shell: pwsh
+      # 5. Baixar OpenOrbis Toolchain
+      - name: Install OpenOrbis Toolchain
+        shell: bash
         run: |
-          New-Item -ItemType Directory -Force tools | Out-Null
-          Invoke-WebRequest -Uri 'https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz' -OutFile tools/oo.tgz
-          Invoke-WebRequest -Uri 'https://github.com/mstorsjo/llvm-mingw/releases/download/20240619/llvm-mingw-20240619-ucrt-x86_64.zip' -OutFile tools/llvm.zip
-          & "$env:SystemRoot\System32\tar.exe" -xzf tools/oo.tgz -C tools
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          Expand-Archive -Path tools/llvm.zip -DestinationPath tools -Force
+          mkdir -p tools
 
-      - name: Build plugin and installer
-        shell: pwsh
-        working-directory: src
+          curl -fL \
+            https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz \
+            -o tools/openorbis.tar.gz
+
+          tar -xzf tools/openorbis.tar.gz -C tools
+
+          OPENORBIS="$(find "$GITHUB_WORKSPACE/tools" \
+            -type d -name PS4Toolchain -print -quit)"
+
+          if [ -z "$OPENORBIS" ]; then
+            echo "OpenOrbis Toolchain não encontrada."
+            exit 1
+          fi
+
+          echo "OPENORBIS=$OPENORBIS" >> "$GITHUB_ENV"
+
+          echo "OpenOrbis instalado em: $OPENORBIS"
+
+          test -f "$OPENORBIS/include/stdio.h"
+          test -d "$OPENORBIS/bin/linux"
+
+      # 6. Preparar ambiente ps4-kit
+      - name: Setup PS4 Kit
+        shell: bash
         run: |
-          $sdk = "$env:GITHUB_WORKSPACE\tools\OpenOrbis\PS4Toolchain"
-          $llvm = "$env:GITHUB_WORKSPACE\tools\llvm-mingw-20240619-ucrt-x86_64\bin"
-          python build.py --sdk $sdk --llvm $llvm
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          python build_installer.py --sdk $sdk --llvm $llvm
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+          ln -s "$GITHUB_WORKSPACE" "$HOME/ps4-kit"
 
-      - uses: actions/upload-artifact@v4
+          mkdir -p \
+            "$HOME/ps4kit-build/src" \
+            "$HOME/ps4kit-build/build" \
+            "$HOME/ps4kit-build/out" \
+            "$HOME/ps4kit-build/logs" \
+            "$HOME/ps4kit-build/oelf" \
+            "$HOME/ps4kit-build/host-tools/bin"
+
+          echo "PSB=$HOME/ps4kit-build" >> "$GITHUB_ENV"
+
+          echo "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1" >> "$GITHUB_ENV"
+
+      # 7. Compilar libc++ do PS4
+      - name: Build PS4 libc++
+        shell: bash
+        run: |
+          cd "$GITHUB_WORKSPACE"
+
+          bash toolchain/build-libcxx.sh
+
+      # 8. Compilar runtime
+      - name: Build PS4 runtime
+        shell: bash
+        run: |
+          cd "$GITHUB_WORKSPACE"
+
+          bash toolchain/build-runtime.sh
+
+      # 9. Baixar e compilar PS4 Payload SDK
+      - name: Build Payload SDK
+        shell: bash
+        run: |
+          git clone --depth 1 \
+            https://github.com/Scene-Collective/ps4-payload-sdk.git \
+            "$RUNNER_TEMP/ps4-payload-sdk"
+
+          echo "PS4SDK=$RUNNER_TEMP/ps4-payload-sdk" >> "$GITHUB_ENV"
+
+          make -C "$RUNNER_TEMP/ps4-payload-sdk/libPS4" \
+            -j"$(nproc)"
+
+      # 10. Compilar Gold Input BIN
+      - name: Build Gold Input Payload
+        shell: bash
+        run: |
+          make -C payload clean
+
+          make -C payload -j"$(nproc)"
+
+          if [ ! -s payload/goldinput.bin ]; then
+            echo "Erro: goldinput.bin não foi gerado."
+            exit 1
+          fi
+
+          echo "Payload compilado com sucesso."
+
+      # 11. Compilar aplicativo e gerar PKG
+      - name: Build Gold Input PKG
+        shell: bash
+        env:
+          GI_APP_VERSION: '00.10'
+        run: |
+          bash app/build.sh
+
+          if ! ls out/GoldInput-v*.pkg >/dev/null 2>&1; then
+            echo "Erro: PKG não foi gerado."
+            exit 1
+          fi
+
+          echo "PKG gerado com sucesso."
+
+      # 12. Disponibilizar arquivos compilados
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
         with:
-          name: GoldInput
+          name: GoldInput-PS4-Build
           path: |
-            src/build/*.pkg
-            src/build/goldinput_loader.prx
+            out/*.pkg
+            payload/goldinput.bin
+            payload/goldinput.map
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 30
